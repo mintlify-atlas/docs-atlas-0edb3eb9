@@ -1,0 +1,96 @@
+{
+  "projectType": "api-service",
+  "projectName": "Test Project",
+  "projectDescription": "E-commerce backend API service built with Falcon framework providing comprehensive REST endpoints for catalog, cart, checkout, orders, and user management",
+  "theme": "aspen",
+  "primaryColor": "#2563EB",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "authentication"]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": ["concepts/architecture", "concepts/error-handling", "concepts/rate-limits"]
+          },
+          {
+            "group": "Guides",
+            "pages": ["guides/setup", "guides/deployment", "guides/configuration"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": ["api/auth/login", "api/auth/register", "api/auth/logout"]
+          },
+          {
+            "group": "Catalog",
+            "pages": ["api/catalog/products", "api/catalog/categories", "api/catalog/artists"]
+          },
+          {
+            "group": "Cart & Checkout",
+            "pages": ["api/cart/overview", "api/cart/operations", "api/checkout/process"]
+          },
+          {
+            "group": "Orders",
+            "pages": ["api/orders/create", "api/orders/retrieve", "api/orders/cancel"]
+          },
+          {
+            "group": "User Management",
+            "pages": ["api/users/profile", "api/users/addresses", "api/users/wishlist"]
+          },
+          {
+            "group": "Payments & Discounts",
+            "pages": ["api/payments/methods", "api/discounts/coupons", "api/discounts/wallet"]
+          }
+        ]
+      },
+      {
+        "tab": "Integrations",
+        "groups": [
+          {
+            "group": "External Services",
+            "pages": ["integrations/graphql", "integrations/search", "integrations/webhooks"]
+          },
+          {
+            "group": "Background Tasks",
+            "pages": ["integrations/celery", "integrations/kinesis"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Comprehensive REST API for e-commerce operations",
+    "Multi-database support (MySQL, MongoDB, Redis)",
+    "Celery-based asynchronous task processing",
+    "GraphQL endpoint for flexible data queries",
+    "Integrated payment gateway and shipping provider support",
+    "Advanced caching with Beaker and Redis",
+    "User authentication with JWT and social login",
+    "Real-time inventory and order management"
+  ],
+  "publicApiSurface": [
+    "/api/v2/login - User authentication",
+    "/api/v2/register - User registration",
+    "/api/v2/products/{cat}/{page} - Product listing",
+    "/api/v2/product/{slug} - Product details",
+    "/api/v2/cart - Cart operations",
+    "/api/v2/checkout - Checkout process",
+    "/api/v2/order - Order management",
+    "/api/v2/graphql - GraphQL endpoint",
+    "/api/v2/search - Product search",
+    "/api/v2/coupon - Coupon operations",
+    "/api/v2/wishlist - Wishlist management",
+    "/api/v2/profile - User profile"
+  ]
+}
