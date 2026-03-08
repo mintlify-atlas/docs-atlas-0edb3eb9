@@ -1,0 +1,438 @@
+---
+title: 'Login Endpoints'
+description: 'Authenticate users with email/password or mobile number'
+---
+
+## POST /api/v1/login
+
+Authenticate users using email and password (legacy endpoint).
+
+**Deprecation Notice**: This endpoint is deprecated. Use `/api/v2/login` instead.
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  application/json
+</ParamField>
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  User's password
+</ParamField>
+
+<ParamField body="localcart" type="object">
+  Local cart data to sync with server cart
+</ParamField>
+
+<ParamField body="localwishlist" type="array">
+  Local wishlist items to sync with server wishlist
+</ParamField>
+
+### Response
+
+<ResponseField name="access_token" type="string">
+  JWT authentication token (use in Authorization header for subsequent requests)
+</ResponseField>
+
+<ResponseField name="username" type="string">
+  User's full name (firstname + lastname)
+</ResponseField>
+
+<ResponseField name="status" type="integer">
+  Login status (1 = success)
+</ResponseField>
+
+<ResponseField name="ccnt" type="integer">
+  Cart count
+</ResponseField>
+
+<ResponseField name="cart" type="object">
+  Merged cart data after syncing local and server carts
+</ResponseField>
+
+<ResponseField name="wishlist" type="object">
+  Merged wishlist data after syncing
+</ResponseField>
+
+<ResponseField name="is_first_time_login" type="boolean">
+  Whether this is the user's first login (always false for existing users)
+</ResponseField>
+
+### Error Responses
+
+**401 Unauthorized**
+```json
+{
+  "title": "Invalid Credentials"
+}
+```
+
+**401 Unauthorized (Blocked Account)**
+```json
+{
+  "title": "Your Account has been blocked, please contact thesouledstore team"
+}
+```
+
+**400 Bad Request**
+```json
+{
+  "title": "Enter a valid email address"
+}
+```
+
+**401 Unauthorized (Expired)**
+```json
+{
+  "title": "New app version is available please update your app"
+}
+```
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.thesouledstore.com/api/v1/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "mypassword123",
+    "localcart": {},
+    "localwishlist": []
+  }'
+```
+
+```python Python
+import requests
+
+url = "https://api.thesouledstore.com/api/v1/login"
+headers = {"Content-Type": "application/json"}
+payload = {
+    "email": "user@example.com",
+    "password": "mypassword123",
+    "localcart": {},
+    "localwishlist": []
+}
+
+response = requests.post(url, json=payload, headers=headers)
+data = response.json()
+print(f"Access Token: {data['access_token']}")
+```
+</CodeGroup>
+
+---
+
+## POST /api/v2/login
+
+Authenticate users using email and password with Google reCAPTCHA verification.
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  application/json
+</ParamField>
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  User's email address (validated)
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  User's password
+</ParamField>
+
+<ParamField body="g-recaptcha-response" type="string" required>
+  Google reCAPTCHA response token
+</ParamField>
+
+<ParamField body="localcart" type="object">
+  Local cart data to sync with server cart
+</ParamField>
+
+<ParamField body="localwishlist" type="array">
+  Local wishlist items to sync
+</ParamField>
+
+### Response
+
+<ResponseField name="access_token" type="string">
+  JWT authentication token
+</ResponseField>
+
+<ResponseField name="username" type="string">
+  User's full name
+</ResponseField>
+
+<ResponseField name="status" type="integer">
+  Login status (1 = success)
+</ResponseField>
+
+<ResponseField name="ccnt" type="integer">
+  Cart count
+</ResponseField>
+
+<ResponseField name="cart" type="object">
+  Merged cart data
+</ResponseField>
+
+<ResponseField name="wishlist" type="object">
+  Merged wishlist data
+</ResponseField>
+
+<ResponseField name="is_first_time_login" type="boolean">
+  First login indicator
+</ResponseField>
+
+### Error Responses
+
+**400 Bad Request (Invalid Captcha)**
+```json
+{
+  "title": "Invalid Captcha Please Try Again"
+}
+```
+
+**400 Bad Request (Missing Captcha)**
+```json
+{
+  "title": "Please enter captcha details"
+}
+```
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.thesouledstore.com/api/v2/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "mypassword123",
+    "g-recaptcha-response": "03AGdBq27...",
+    "localcart": {},
+    "localwishlist": []
+  }'
+```
+
+```python Python
+import requests
+
+url = "https://api.thesouledstore.com/api/v2/login"
+payload = {
+    "email": "user@example.com",
+    "password": "mypassword123",
+    "g-recaptcha-response": "03AGdBq27...",
+    "localcart": {},
+    "localwishlist": []
+}
+
+response = requests.post(url, json=payload)
+if response.status_code == 200:
+    token = response.json()["access_token"]
+    print(f"Logged in successfully: {token}")
+```
+</CodeGroup>
+
+---
+
+## POST /api/v1/login-tfa
+
+Email login with two-factor authentication support.
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  application/json
+</ParamField>
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  User's password
+</ParamField>
+
+<ParamField body="g-recaptcha-response" type="string" required>
+  Google reCAPTCHA token
+</ParamField>
+
+<ParamField body="localcart" type="object">
+  Local cart to sync
+</ParamField>
+
+<ParamField body="localwishlist" type="array">
+  Local wishlist to sync
+</ParamField>
+
+### Response
+
+<ResponseField name="access_token" type="string">
+  JWT token (prefixed with "2f." for 2FA users)
+</ResponseField>
+
+<ResponseField name="username" type="string">
+  User's full name
+</ResponseField>
+
+<ResponseField name="status" type="integer">
+  Login status
+</ResponseField>
+
+<ResponseField name="cart" type="object">
+  Synced cart data
+</ResponseField>
+
+<ResponseField name="wishlist" type="object">
+  Synced wishlist data
+</ResponseField>
+
+<ResponseField name="is_first_time_login" type="boolean">
+  First login flag
+</ResponseField>
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.thesouledstore.com/api/v1/login-tfa \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "securepass",
+    "g-recaptcha-response": "03AGdBq27..."
+  }'
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    "https://api.thesouledstore.com/api/v1/login-tfa",
+    json={
+        "email": "user@example.com",
+        "password": "securepass",
+        "g-recaptcha-response": "03AGdBq27..."
+    }
+)
+
+if response.ok:
+    data = response.json()
+    # Token will have "2f." prefix if 2FA is enabled
+    token = data["access_token"]
+```
+</CodeGroup>
+
+---
+
+## POST /api/v1/login-mobile
+
+Authenticate users via mobile number with OTP verification.
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  application/json
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier ("web" or "mobile")
+</ParamField>
+
+### Request Body
+
+<ParamField body="telephone" type="string" required>
+  User's mobile number (10 digits)
+</ParamField>
+
+<ParamField body="is_shopper_login" type="boolean">
+  Whether this is a shopper login
+</ParamField>
+
+### Response
+
+<ResponseField name="msg" type="string">
+  Success message: "OTP sent successfully"
+</ResponseField>
+
+<ResponseField name="is_otp_sent" type="boolean">
+  Whether OTP was sent successfully
+</ResponseField>
+
+<ResponseField name="isRegistered" type="boolean">
+  Whether the user is registered
+</ResponseField>
+
+### Error Responses
+
+**400 Bad Request (Invalid Phone)**
+```json
+{
+  "title": "Enter a valid mobile number"
+}
+```
+
+**403 Forbidden (Not Registered)**
+```json
+{
+  "title": "Phone number doesn't exist"
+}
+```
+
+**401 Unauthorized (Blocked)**
+```json
+{
+  "title": "Your Account has been blocked, please contact thesouledstore team"
+}
+```
+
+**400 Bad Request (Limit Exceeded)**
+```json
+{
+  "title": "Maximum limit exceeded"
+}
+```
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://api.thesouledstore.com/api/v1/login-mobile?platform=mobile" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "telephone": "9876543210"
+  }'
+```
+
+```python Python
+import requests
+
+url = "https://api.thesouledstore.com/api/v1/login-mobile"
+params = {"platform": "mobile"}
+payload = {"telephone": "9876543210"}
+
+response = requests.post(url, params=params, json=payload)
+result = response.json()
+
+if result["is_otp_sent"]:
+    print("OTP sent to mobile number")
+    # Next step: verify OTP using /api/v1/verify-otp-login
+```
+</CodeGroup>
+
+### Notes
+
+- OTP is valid for a limited time (configured in `REDIS_OBJECT_EXPIRY_IN_SEC`)
+- Maximum OTP requests per day is limited (configured in `RESEND_COUNT`)
+- After receiving OTP, use `/api/v1/verify-otp-login` to complete authentication
+- OTP is sent via SMS to the provided mobile number

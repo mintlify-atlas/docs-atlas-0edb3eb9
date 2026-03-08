@@ -1,0 +1,106 @@
+---
+title: 'Payment Methods'
+api: 'GET /api/payment/methods'
+description: 'Retrieve available payment methods for the current cart'
+---
+
+This endpoint returns all active payment methods based on cart eligibility and amount.
+
+## Authentication
+
+Requires user authentication token in the request header.
+
+## Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier (web/app)
+</ParamField>
+
+## Response
+
+Returns an array of available payment methods.
+
+<ResponseField name="id" type="integer">
+  Unique payment method identifier
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Display name of the payment method
+</ResponseField>
+
+<ResponseField name="value" type="string">
+  Payment method value/code (e.g., "cod", "upi", "card")
+</ResponseField>
+
+<ResponseField name="payment_type" type="string">
+  Type of payment (prepaid/cod)
+</ResponseField>
+
+<ResponseField name="image" type="string">
+  Image URL for the payment method icon
+</ResponseField>
+
+<ResponseExample>
+```json
+[
+  {
+    "id": 1,
+    "name": "Cash on Delivery",
+    "value": "cod",
+    "payment_type": "cod",
+    "image": "https://cdn.example.com/cod-icon.png"
+  },
+  {
+    "id": 2,
+    "name": "UPI",
+    "value": "upi",
+    "payment_type": "prepaid",
+    "image": "https://cdn.example.com/upi-icon.png"
+  },
+  {
+    "id": 3,
+    "name": "Credit/Debit Card",
+    "value": "card",
+    "payment_type": "prepaid",
+    "image": "https://cdn.example.com/card-icon.png"
+  }
+]
+```
+</ResponseExample>
+
+## Eligibility Check
+
+The endpoint automatically filters out payment methods that are ineligible based on:
+- Cart total amount
+- User's payment history
+- Geographic restrictions
+- Product-specific limitations
+
+## COD Restrictions
+
+Cash on Delivery may be restricted based on:
+- Maximum order value (configured in settings)
+- Minimum order value requirements
+- Pincode/location eligibility
+- Gift vouchers in cart (COD not applicable)
+- User's previous order history (RTO cases)
+- Product-level COD restrictions
+
+## Error Responses
+
+<ResponseField name="title" type="string">
+  Error title
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Detailed error message
+</ResponseField>
+
+<ResponseExample>
+```json
+{
+  "title": "Bad Request",
+  "description": "Authentication required"
+}
+```
+</ResponseExample>

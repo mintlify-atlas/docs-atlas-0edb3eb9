@@ -1,0 +1,512 @@
+---
+title: 'Error Handling'
+description: 'Understanding error responses and how to handle common API errors'
+---
+
+## Error Response Format
+
+All API errors follow a consistent JSON structure that makes it easy to parse and handle errors programmatically.
+
+### Standard Error Response
+
+```json
+{
+  "meta": {
+    "code": 88,
+    "message": "Invalid Parameter",
+    "description": "The product_id parameter is required"
+  }
+}
+```
+
+### Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `meta.code` | integer | Internal error code for categorizing errors |
+| `meta.message` | string | Human-readable error title |
+| `meta.description` | string | Detailed error description (optional) |
+
+## HTTP Status Codes
+
+The API uses standard HTTP status codes to indicate the type of error:
+
+<CardGroup cols={2}>
+  <Card title="200 OK" icon="check" color="#10b981">
+    Request succeeded
+  </Card>
+  
+  <Card title="400 Bad Request" icon="circle-exclamation" color="#f59e0b">
+    Invalid request parameters or malformed request body
+  </Card>
+  
+  <Card title="401 Unauthorized" icon="lock" color="#ef4444">
+    Missing or invalid authentication token
+  </Card>
+  
+  <Card title="404 Not Found" icon="magnifying-glass" color="#6b7280">
+    Resource not found or endpoint doesn't exist
+  </Card>
+  
+  <Card title="500 Internal Server Error" icon="triangle-exclamation" color="#dc2626">
+    Server error or unexpected exception
+  </Card>
+</CardGroup>
+
+## Error Codes
+
+The API uses internal error codes in addition to HTTP status codes for more granular error handling:
+
+### Common Error Codes
+
+```python errors.py
+OK = {
+    'status': falcon.HTTP_200,
+    'code': 200,
+}
+
+ERR_UNKNOWN = {
+    'status': falcon.HTTP_500,
+    'code': 500,
+    'title': 'Unknown Error'
+}
+
+ERR_AUTH_REQUIRED = {
+    'status': falcon.HTTP_401,
+    'code': 99,
+    'title': 'Authentication Required'
+}
+
+ERR_INVALID_PARAMETER = {
+    'status': falcon.HTTP_400,
+    'code': 88,
+    'title': 'Invalid Parameter'
+}
+
+ERR_DATABASE_ROLLBACK = {
+    'status': falcon.HTTP_500,
+    'code': 77,
+    'title': 'Database Rollback Error'
+}
+
+ERR_NOT_SUPPORTED = {
+    'status': falcon.HTTP_404,
+    'code': 10,
+    'title': 'Not Supported'
+}
+
+ERR_USER_NOT_EXISTS = {
+    'status': falcon.HTTP_404,
+    'code': 21,
+    'title': 'User Not Exists'
+}
+
+ERR_PASSWORD_NOT_MATCH = {
+    'status': falcon.HTTP_400,
+    'code': 22,
+    'title': 'Password Not Match'
+}
+```
+
+### Error Code Reference
+
+| Code | HTTP Status | Error Type | Description |
+|------|-------------|------------|-------------|
+| `200` | 200 | OK | Request completed successfully |
+| `10` | 404 | Not Supported | Method or endpoint not supported |
+| `21` | 404 | User Not Exists | User account not found |
+| `22` | 400 | Password Not Match | Invalid password provided |
+| `77` | 500 | Database Rollback | Database transaction failed |
+| `88` | 400 | Invalid Parameter | Request parameter validation failed |
+| `99` | 401 | Auth Required | Authentication token required or invalid |
+| `500` | 500 | Unknown Error | Unexpected server error |
+
+<Info>
+Always check both the HTTP status code and the internal error code for comprehensive error handling.
+</Info>
+
+## Error Classes
+
+The API defines custom exception classes for different error scenarios:
+
+### AppError (Base Class)
+
+```python
+class AppError(Exception):
+    def __init__(self, error=ERR_UNKNOWN, description=None):
+        self.error = error
+        self.error['description'] = description
+
+    @property
+    def code(self):
+        return self.error['code']
+
+    @property
+    def status(self):
+        return self.error['status']
+```
+
+### InvalidParameterError
+
+Raised when request parameters fail validation:
+
+```python
+class InvalidParameterError(AppError):
+    def __init__(self, description=None):
+        super().__init__(ERR_INVALID_PARAMETER)
+        self.error['description'] = description
+```
+
+**Example Response:**
+```json
+{
+  "meta": {
+    "code": 88,
+    "message": "Invalid Parameter",
+    "description": "quantity must be greater than 0"
+  }
+}
+```
+
+### UnauthorizedError
+
+Raised for authentication and authorization failures:
+
+```python
+class UnauthorizedError(AppError):
+    def __init__(self, description=None):
+        super().__init__(ERR_AUTH_REQUIRED)
+        self.error['description'] = description
+```
+
+**Example Response:**
+```json
+{
+  "meta": {
+    "code": 99,
+    "message": "Authentication Required",
+    "description": "Your session has expired. Kindly logout and login"
+  }
+}
+```
+
+### UserNotExistsError
+
+Raised when a user account cannot be found:
+
+```python
+class UserNotExistsError(AppError):
+    def __init__(self, description=None):
+        super().__init__(ERR_USER_NOT_EXISTS)
+        self.error['description'] = description
+```
+
+### DatabaseError
+
+Raised for database operation failures:
+
+```python
+class DatabaseError(AppError):
+    def __init__(self, error, args=None, params=None):
+        super().__init__(error)
+        obj = OrderedDict()
+        obj['details'] = ', '.join(args)
+        obj['params'] = str(params)
+        self.error['description'] = obj
+```
+
+### NotSupportedError
+
+Raised when an endpoint or method is not supported:
+
+```python
+class NotSupportedError(AppError):
+    def __init__(self, method=None, url=None):
+        super().__init__(ERR_NOT_SUPPORTED)
+        if method and url:
+            self.error['description'] = f'method: {method}, url: {url}'
+```
+
+## Common Error Scenarios
+
+### Authentication Errors
+
+<Accordion title="Expired Token">
+**HTTP Status:** 401 Unauthorized  
+**Error Code:** 99
+
+```json
+{
+  "meta": {
+    "code": 99,
+    "message": "Authentication Required",
+    "description": "Your session has expired. Kindly logout and login"
+  }
+}
+```
+
+**How to Handle:**
+- Clear local authentication token
+- Redirect user to login page
+- Implement token refresh mechanism
+</Accordion>
+
+<Accordion title="Blocked Account">
+**HTTP Status:** 401 Unauthorized  
+**Error Code:** 99
+
+```json
+{
+  "meta": {
+    "code": 99,
+    "message": "Authentication Required",
+    "description": "Your Account has been blocked, Please contact thesouledstore Team"
+  }
+}
+```
+
+**How to Handle:**
+- Display customer support contact information
+- Log out the user immediately
+- Prevent further API requests
+</Accordion>
+
+<Accordion title="Two-Factor Authentication Mismatch">
+**HTTP Status:** 401 Unauthorized  
+**Error Code:** 99
+
+**Occurs when:**
+- User has 2FA enabled but provides a non-2FA token (or vice versa)
+- Token prefix "2f." doesn't match user's 2FA status
+
+```json
+{
+  "meta": {
+    "code": 99,
+    "message": "Authentication Required",
+    "description": "Your session has expired. Kindly logout and login"
+  }
+}
+```
+</Accordion>
+
+### Validation Errors
+
+<Accordion title="Missing Required Parameter">
+**HTTP Status:** 400 Bad Request  
+**Error Code:** 88
+
+```json
+{
+  "meta": {
+    "code": 88,
+    "message": "Invalid Parameter",
+    "description": "product_id is required"
+  }
+}
+```
+
+**How to Handle:**
+- Validate request parameters before sending
+- Display field-specific error messages to users
+- Check API documentation for required fields
+</Accordion>
+
+<Accordion title="Invalid Parameter Value">
+**HTTP Status:** 400 Bad Request  
+**Error Code:** 88
+
+```json
+{
+  "meta": {
+    "code": 88,
+    "message": "Invalid Parameter",
+    "description": "quantity must be a positive integer"
+  }
+}
+```
+</Accordion>
+
+### Resource Errors
+
+<Accordion title="User Not Found">
+**HTTP Status:** 404 Not Found  
+**Error Code:** 21
+
+```json
+{
+  "meta": {
+    "code": 21,
+    "message": "User Not Exists",
+    "description": "No account found with this email"
+  }
+}
+```
+</Accordion>
+
+<Accordion title="Endpoint Not Supported">
+**HTTP Status:** 404 Not Found  
+**Error Code:** 10
+
+```json
+{
+  "meta": {
+    "code": 10,
+    "message": "Not Supported",
+    "description": "method: DELETE, url: /api/v2/product/123"
+  }
+}
+```
+</Accordion>
+
+### Server Errors
+
+<Accordion title="Database Error">
+**HTTP Status:** 500 Internal Server Error  
+**Error Code:** 77
+
+```json
+{
+  "meta": {
+    "code": 77,
+    "message": "Database Rollback Error",
+    "description": {
+      "details": "Connection timeout",
+      "params": "{'user_id': 12345}"
+    }
+  }
+}
+```
+
+**How to Handle:**
+- Implement retry logic with exponential backoff
+- Log error details for debugging
+- Display generic error message to users
+</Accordion>
+
+<Accordion title="Unknown Error">
+**HTTP Status:** 500 Internal Server Error  
+**Error Code:** 500
+
+```json
+{
+  "meta": {
+    "code": 500,
+    "message": "Unknown Error"
+  }
+}
+```
+
+**How to Handle:**
+- Retry the request once
+- Log the full request/response for investigation
+- Contact API support if error persists
+</Accordion>
+
+## Best Practices
+
+### 1. Check HTTP Status First
+
+Always check the HTTP status code before parsing the response body:
+
+```javascript
+if (response.status !== 200) {
+  const error = await response.json();
+  handleError(error.meta);
+}
+```
+
+### 2. Handle Authentication Errors Globally
+
+Implement a global handler for 401 errors:
+
+```javascript
+if (error.meta.code === 99) {
+  // Clear auth token
+  localStorage.removeItem('authToken');
+  // Redirect to login
+  window.location.href = '/login';
+}
+```
+
+### 3. Implement Retry Logic
+
+Retry failed requests with exponential backoff:
+
+```javascript
+async function apiRequestWithRetry(url, options, maxRetries = 3) {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      const response = await fetch(url, options);
+      if (response.status === 500 && i < maxRetries - 1) {
+        await sleep(Math.pow(2, i) * 1000);
+        continue;
+      }
+      return response;
+    } catch (error) {
+      if (i === maxRetries - 1) throw error;
+      await sleep(Math.pow(2, i) * 1000);
+    }
+  }
+}
+```
+
+### 4. Display User-Friendly Messages
+
+Map technical errors to user-friendly messages:
+
+```javascript
+const ERROR_MESSAGES = {
+  99: 'Your session has expired. Please log in again.',
+  88: 'Please check your input and try again.',
+  500: 'Something went wrong. Please try again later.'
+};
+
+function getUserMessage(errorCode) {
+  return ERROR_MESSAGES[errorCode] || 'An unexpected error occurred.';
+}
+```
+
+### 5. Log Errors for Debugging
+
+Always log error details in development:
+
+```javascript
+if (process.env.NODE_ENV === 'development') {
+  console.error('API Error:', {
+    code: error.meta.code,
+    message: error.meta.message,
+    description: error.meta.description,
+    endpoint: url,
+    timestamp: new Date().toISOString()
+  });
+}
+```
+
+<Note>
+The API includes detailed error descriptions to help with debugging. Always check the `description` field for additional context.
+</Note>
+
+## Error Handling in Production
+
+The API includes a global error handler that catches unhandled exceptions:
+
+```python main.py
+from middleware.LoggingMiddleware import logging_error_handler
+
+app.add_error_handler(Exception, logging_error_handler)
+```
+
+This ensures that:
+- All exceptions are logged for monitoring
+- Sensitive information is not exposed to clients
+- Consistent error format is maintained
+- Database connections are properly cleaned up
+
+## Contact Support
+
+If you encounter persistent errors or need assistance:
+
+- Check the API documentation for correct usage
+- Review your request parameters and authentication
+- Contact technical support with error codes and timestamps

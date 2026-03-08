@@ -1,0 +1,228 @@
+---
+title: 'Cart Overview'
+description: 'Introduction to cart management in the e-commerce API'
+icon: 'cart-shopping'
+---
+
+## Introduction
+
+The Cart API provides comprehensive functionality for managing shopping carts in your e-commerce application. It supports multiple operations including adding products, updating quantities, removing items, and managing cart selections.
+
+## Cart Structure
+
+A cart consists of several components:
+
+### Products
+
+The main items in the cart, including:
+
+<ResponseField name="prod_id" type="integer" required>
+  Unique product identifier
+</ResponseField>
+
+<ResponseField name="parent_prod_id" type="integer">
+  Parent product ID for variants
+</ResponseField>
+
+<ResponseField name="quantity" type="integer" required>
+  Product quantity (max 10 per product)
+</ResponseField>
+
+<ResponseField name="price" type="float">
+  Regular price of the product
+</ResponseField>
+
+<ResponseField name="spl_price" type="float">
+  Special/sale price if available
+</ResponseField>
+
+<ResponseField name="exclusive_price" type="float">
+  Exclusive membership price if applicable
+</ResponseField>
+
+<ResponseField name="stock" type="integer">
+  Available stock quantity
+</ResponseField>
+
+<ResponseField name="prod_type" type="integer">
+  Product type (1=simple, 6=bundle/combo)
+</ResponseField>
+
+<ResponseField name="gender_type" type="string">
+  Gender type: "0" (unisex), "1" (male), "2" (female)
+</ResponseField>
+
+<ResponseField name="size" type="string">
+  Product size if applicable
+</ResponseField>
+
+<ResponseField name="url_key" type="string">
+  Product URL slug
+</ResponseField>
+
+<ResponseField name="categories" type="array">
+  Array of category IDs
+</ResponseField>
+
+<ResponseField name="images" type="array">
+  Array of product image URLs
+</ResponseField>
+
+<ResponseField name="select" type="boolean">
+  Whether the product is selected for checkout (default: true)
+</ResponseField>
+
+<ResponseField name="is_mystery_product" type="integer">
+  Flag for mystery products (0 or 1)
+</ResponseField>
+
+<ResponseField name="print_name" type="string">
+  Custom text for customizable products
+</ResponseField>
+
+### Combo/Bundle Products
+
+For bundle products (prod_type=6), additional fields apply:
+
+<ResponseField name="combo_parent_id" type="integer">
+  Parent bundle product ID
+</ResponseField>
+
+<ResponseField name="option_id" type="integer">
+  Specific option ID within the bundle
+</ResponseField>
+
+<ResponseField name="combo_price_fraction" type="float">
+  Discount percentage when bundle is complete
+</ResponseField>
+
+<ResponseField name="options" type="array">
+  Array of bundle options with their own product details
+</ResponseField>
+
+### Gift Vouchers
+
+<ResponseField name="voucher_value" type="float">
+  Gift voucher amount
+</ResponseField>
+
+<ResponseField name="quantity" type="integer">
+  Number of vouchers
+</ResponseField>
+
+### Meta Information
+
+Additional cart metadata including:
+
+- **calculations**: Cart totals, discounts, shipping charges
+- **climes**: Climate impact tracking ID
+- **exclusive_user**: Exclusive membership status
+- **reward_points**: Loyalty points usage
+- **tss_money**: TSS money (store credit) usage
+- **tss_points**: TSS points usage
+
+### Calculations Object
+
+<ResponseField name="main_sub_total" type="float">
+  Subtotal before discounts
+</ResponseField>
+
+<ResponseField name="sub_total" type="float">
+  Subtotal after discounts
+</ResponseField>
+
+<ResponseField name="discount" type="float">
+  Total discount amount
+</ResponseField>
+
+<ResponseField name="shipping_charges" type="float">
+  Shipping cost
+</ResponseField>
+
+<ResponseField name="gift_wrap_amount" type="float">
+  Gift wrapping charges
+</ResponseField>
+
+<ResponseField name="used_tss_money" type="float">
+  Store credit applied
+</ResponseField>
+
+<ResponseField name="used_reward_points" type="float">
+  Loyalty points applied
+</ResponseField>
+
+<ResponseField name="used_tss_points" type="float">
+  TSS points applied
+</ResponseField>
+
+<ResponseField name="total" type="float">
+  Final cart total
+</ResponseField>
+
+### Cart Count
+
+<ResponseField name="cart_count" type="object">
+  Summary of items in cart
+  
+  <ResponseField name="product_count" type="integer">
+    Total number of products
+  </ResponseField>
+  
+  <ResponseField name="giftvoucher_count" type="integer">
+    Total number of gift vouchers
+  </ResponseField>
+  
+  <ResponseField name="complementary_count" type="integer">
+    Total number of complementary products
+  </ResponseField>
+  
+  <ResponseField name="total_count" type="integer">
+    Sum of all items
+  </ResponseField>
+</ResponseField>
+
+## Cart Operations
+
+The Cart API supports the following operations:
+
+- **get**: Retrieve current cart contents
+- **add**: Add a product to the cart (increments if exists)
+- **set**: Set a product quantity directly
+- **delete**: Remove a product from the cart
+- **bulk_delete**: Remove multiple products at once
+- **clear**: Empty the entire cart
+- **selection**: Mark products as selected/unselected for checkout
+
+## Special Features
+
+### Exclusive Membership
+
+Carts can contain exclusive membership products with special pricing. Users who already have membership cannot add membership products again.
+
+### Mystery Products
+
+Mystery products have special restrictions:
+- Quantity must be 1
+- Only one mystery product per parent product allowed
+
+### Nestle Products
+
+Nestle products cannot be combined with other products in the cart.
+
+### Combo Discounts
+
+When all products in a bundle are added, combo pricing is automatically applied.
+
+## Base Endpoint
+
+```
+POST /api/v2/cart
+```
+
+All cart operations use this single endpoint with different operation types specified in the request payload.
+
+## Next Steps
+
+<Card title="Cart Operations" icon="gears" href="/api/cart/operations">
+  Learn about specific cart operations and their request/response formats
+</Card>

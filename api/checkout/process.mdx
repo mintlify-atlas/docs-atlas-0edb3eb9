@@ -1,0 +1,347 @@
+---
+title: 'Checkout Process'
+description: 'Validate cart and process checkout before order placement'
+icon: 'credit-card'
+---
+
+## Overview
+
+The checkout validation endpoint ensures that the cart is ready for order processing. It performs comprehensive validation checks before allowing the user to proceed to payment.
+
+## Validate Checkout
+
+Validate the current cart and ensure all requirements are met for checkout.
+
+```
+POST /api/v2/checkout/validate
+```
+
+<Info>
+  This endpoint requires user authentication via the `@auth_required` decorator.
+</Info>
+
+## Authentication
+
+The request must include a valid authentication token in the `Authorization` header:
+
+```
+Authorization: Bearer <jwt_token>
+```
+
+## Request
+
+No request body is required. The endpoint validates the authenticated user's current cart.
+
+```bash
+curl -X POST https://api.example.com/api/v2/checkout/validate \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json"
+```
+
+## Validation Checks
+
+The endpoint performs the following validations:
+
+### 1. Stock Availability
+
+Ensures all selected products are in stock (except JIT products or external API orders).
+
+<ResponseField name="stock" type="integer">
+  Available stock must be greater than or equal to requested quantity
+</ResponseField>
+
+### 2. Quantity Limits
+
+Validates that each product quantity does not exceed the maximum allowed.
+
+<ParamField path="quantity" type="integer">
+  Maximum 10 units per product
+</ParamField>
+
+### 3. Mystery Product Limits
+
+For mystery products, ensures only one unit per parent product.
+
+<Warning>
+  Mystery products cannot have more than 1 unit per parent product across the entire cart.
+</Warning>
+
+### 4. Membership Requirements
+
+Products in membership-only categories require an active membership or membership product in cart.
+
+<ParamField path="categories" type="array">
+  Products with membership categories require:
+  - User has `is_exclusive` = true, OR
+  - Cart contains an exclusive membership product
+</ParamField>
+
+### 5. Minimum Order Amount
+
+Validates that the order meets the minimum required amount.
+
+<ParamField path="MIN_ORDER_AMOUNT" type="float">
+  Minimum order value (excluding certain exempted products)
+</ParamField>
+
+**Exemptions:**
+- Exclusive upgrade products
+- Products in `EXCLUDE_MIN_ORDER_AMOUNT` list
+- Users in `MIN_ORDER_EXEMPT_USER_IDS` list
+
+**Calculation:**
+```
+order_value = main_sub_total - used_tss_points + gift_wrap_amount + shipping_charges
+```
+
+### 6. Product Selection
+
+Only validates products marked as selected in the cart.
+
+<Info>
+  Products with `select: false` are skipped during validation.
+</Info>
+
+## Response
+
+### Success Response
+
+```json
+true
+```
+
+<ResponseField name="response" type="boolean">
+  Returns `true` if all validations pass
+</ResponseField>
+
+### Error Responses
+
+If validation fails, the endpoint returns a 400 Bad Request with a descriptive error message.
+
+#### Stock Validation Error
+
+```json
+{
+  "title": "Bad Request",
+  "description": "One or more products has gone out of stock. Kindly remove them to proceed further."
+}
+```
+
+#### Quantity Limit Error
+
+```json
+{
+  "title": "Bad Request",
+  "description": "Per product quantity should be less than or equal to 10."
+}
+```
+
+#### Membership Required Error
+
+```json
+{
+  "title": "Bad Request",
+  "description": "This product requires an active membership. Please add membership to continue."
+}
+```
+
+<Note>
+  The exact error message for membership products is configured via `CART_VALIDATION_MEMBERSHIP_PRODUCT_ERROR_MSG`.
+</Note>
+
+#### Mystery Product Error
+
+```json
+{
+  "title": "Bad Request",
+  "description": "Can not add more than one mystery products"
+}
+```
+
+#### Minimum Order Error
+
+```json
+{
+  "title": "Bad Request",
+  "description": "Minimum order amount should be 499."
+}
+```
+
+## Validation Flow
+
+```mermaid
+graph TD
+    A[Start Validation] --> B[Get Cart Items]
+    B --> C{Check Each Selected Product}
+    C --> D[Validate Stock]
+    D --> E[Validate Quantity <= 10]
+    E --> F[Check Membership Requirements]
+    F --> G[Check Mystery Product Limits]
+    G --> H{More Products?}
+    H -->|Yes| C
+    H -->|No| I[Apply Cart Wrappers]
+    I --> J[Calculate Order Value]
+    J --> K{Order >= Minimum?}
+    K -->|Yes| L[Return Success]
+    K -->|No| M{User Exempted?}
+    M -->|Yes| L
+    M -->|No| N[Return Error]
+```
+
+## Example Scenarios
+
+### Scenario 1: Valid Cart
+
+**Cart Contents:**
+- Product A: qty 2, stock 10, price 500
+- Product B: qty 1, stock 5, price 300
+- Total: 1300 (above minimum)
+
+**Result:** ✅ Validation passes
+
+### Scenario 2: Out of Stock
+
+**Cart Contents:**
+- Product A: qty 5, stock 3
+
+**Result:** ❌ Error: "One or more products has gone out of stock"
+
+### Scenario 3: Quantity Exceeded
+
+**Cart Contents:**
+- Product A: qty 15
+
+**Result:** ❌ Error: "Per product quantity should be less than or equal to 10"
+
+### Scenario 4: Below Minimum
+
+**Cart Contents:**
+- Product A: qty 1, price 200
+- Total: 200 (below 499 minimum)
+
+**Result:** ❌ Error: "Minimum order amount should be 499"
+
+### Scenario 5: Membership Required
+
+**Cart Contents:**
+- Member-only Product: qty 1
+- User: not exclusive member
+- No membership in cart
+
+**Result:** ❌ Error: Membership required message
+
+### Scenario 6: Mystery Product Limit
+
+**Cart Contents:**
+- Mystery Product A (parent: 1000): qty 1
+- Mystery Product B (parent: 1000): qty 1
+- Total mystery for parent 1000: 2
+
+**Result:** ❌ Error: "Can not add more than one mystery products"
+
+## Integration Notes
+
+### Before Checkout
+
+1. User adds products to cart via Cart API
+2. User navigates to checkout page
+3. **Call validate endpoint**
+4. If validation passes, show payment options
+5. If validation fails, show error and redirect to cart
+
+### After Validation
+
+Once validation passes, proceed with:
+1. Address selection/entry
+2. Shipping method selection
+3. Payment method selection
+4. Order placement
+
+### Error Handling
+
+```javascript
+try {
+  const response = await fetch('/api/v2/checkout/validate', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    }
+  });
+  
+  if (response.ok) {
+    // Validation passed - proceed to payment
+    showPaymentOptions();
+  } else {
+    const error = await response.json();
+    // Show error and redirect to cart
+    showError(error.description);
+    redirectToCart();
+  }
+} catch (error) {
+  // Handle network errors
+  showError('Unable to validate checkout. Please try again.');
+}
+```
+
+## Configuration Variables
+
+The following settings control validation behavior:
+
+<ParamField path="MIN_ORDER_AMOUNT" type="float">
+  Minimum order value required (e.g., 499.0)
+</ParamField>
+
+<ParamField path="EXCLUSIVE_UPGRADE_PRODUCT" type="dict">
+  Product IDs that exempt the minimum order requirement
+</ParamField>
+
+<ParamField path="EXCLUDE_MIN_ORDER_AMOUNT" type="list">
+  Product IDs exempt from minimum order validation
+</ParamField>
+
+<ParamField path="PRODUCT_WITH_MEMBERSHIP_CATEGORY" type="list">
+  Category IDs that require membership
+</ParamField>
+
+<ParamField path="CART_VALIDATION_MEMBERSHIP_PRODUCT_ERROR_MSG" type="string">
+  Custom error message for membership requirement
+</ParamField>
+
+<ParamField path="MIN_ORDER_EXEMPT_USER_IDS" type="list">
+  User IDs exempt from minimum order validation
+</ParamField>
+
+## Best Practices
+
+<Check>
+  **Always validate before payment** - Call this endpoint before showing payment options
+</Check>
+
+<Check>
+  **Handle errors gracefully** - Show clear error messages and guide users to fix issues
+</Check>
+
+<Check>
+  **Real-time cart updates** - Revalidate if cart is modified during checkout
+</Check>
+
+<Check>
+  **Stock checking** - This validation includes real-time stock checks
+</Check>
+
+<Warning>
+  Do not cache validation results. Always perform fresh validation before order placement.
+</Warning>
+
+## Related Endpoints
+
+<CardGroup cols={2}>
+  <Card title="Cart Operations" icon="cart-shopping" href="/api/cart/operations">
+    Manage cart contents before checkout
+  </Card>
+  
+  <Card title="Cart Overview" icon="book" href="/api/cart/overview">
+    Understand cart structure and data
+  </Card>
+</CardGroup>

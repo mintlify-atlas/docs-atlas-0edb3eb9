@@ -1,0 +1,616 @@
+---
+title: 'Registration Endpoints'
+description: 'Create new user accounts with email/password or mobile OTP'
+---
+
+## POST /api/v1/register
+
+Register a new user account with email, password, and phone number.
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  application/json
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier ("web" or "mobile") - used for analytics
+</ParamField>
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  User's email address (must be valid format)
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  User's password (will be hashed with bcrypt)
+</ParamField>
+
+<ParamField body="telephone" type="string" required>
+  User's mobile number (10 digits, validated)
+</ParamField>
+
+<ParamField body="firstname" type="string" required>
+  User's first name
+</ParamField>
+
+<ParamField body="lastname" type="string">
+  User's last name
+</ParamField>
+
+<ParamField body="gender" type="string">
+  User's gender
+</ParamField>
+
+<ParamField body="birthdate" type="string">
+  User's birthdate
+</ParamField>
+
+<ParamField body="referral_code" type="string">
+  Referral code from another user (earns TSS Money rewards)
+</ParamField>
+
+<ParamField body="localcart" type="object">
+  Local cart data to sync after registration
+</ParamField>
+
+<ParamField body="localwishlist" type="array">
+  Local wishlist items to sync after registration
+</ParamField>
+
+### Response
+
+<ResponseField name="access_token" type="string">
+  JWT authentication token for the new user
+</ResponseField>
+
+<ResponseField name="username" type="string">
+  User's full name
+</ResponseField>
+
+<ResponseField name="status" type="integer">
+  Registration status (1 = success)
+</ResponseField>
+
+<ResponseField name="ccnt" type="integer">
+  Cart count
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  Newly created user ID
+</ResponseField>
+
+<ResponseField name="cart" type="object">
+  Synced cart data
+</ResponseField>
+
+<ResponseField name="wishlist" type="object">
+  Synced wishlist data
+</ResponseField>
+
+<ResponseField name="is_first_time_login" type="boolean">
+  Always true for new registrations
+</ResponseField>
+
+### Error Responses
+
+**400 Bad Request (Already Registered)**
+```json
+{
+  "title": "You are already registered with us"
+}
+```
+
+**400 Bad Request (Email Exists)**
+```json
+{
+  "title": "Your email is already registered with us"
+}
+```
+
+**400 Bad Request (Invalid Email)**
+```json
+{
+  "title": "Enter a valid email address"
+}
+```
+
+**400 Bad Request (Invalid Phone)**
+```json
+{
+  "title": "Enter a valid mobile number"
+}
+```
+
+**400 Bad Request (Missing Fields)**
+```json
+{
+  "title": "Enter all the required details"
+}
+```
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://api.thesouledstore.com/api/v1/register?platform=web" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "newuser@example.com",
+    "password": "SecurePass123!",
+    "telephone": "9876543210",
+    "firstname": "John",
+    "lastname": "Doe",
+    "gender": "Male",
+    "referral_code": "ABC123",
+    "localcart": {},
+    "localwishlist": []
+  }'
+```
+
+```python Python
+import requests
+
+url = "https://api.thesouledstore.com/api/v1/register"
+params = {"platform": "web"}
+payload = {
+    "email": "newuser@example.com",
+    "password": "SecurePass123!",
+    "telephone": "9876543210",
+    "firstname": "John",
+    "lastname": "Doe",
+    "gender": "Male",
+    "referral_code": "ABC123",
+    "localcart": {},
+    "localwishlist": []
+}
+
+response = requests.post(url, params=params, json=payload)
+if response.status_code == 200:
+    data = response.json()
+    print(f"User registered! Token: {data['access_token']}")
+    print(f"User ID: {data['user_id']}")
+```
+</CodeGroup>
+
+### Referral Rewards
+
+When a valid `referral_code` is provided:
+- New user receives TSS Money (configured in `REFERRAL_EARNING_AMT`)
+- Referral code owner receives rewards after the new user's first order
+- Rewards expire based on `REFERRAL_EARNING_EXPIRY` setting
+
+---
+
+## POST /api/v2/register
+
+Register with Google reCAPTCHA verification.
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  application/json
+</ParamField>
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  User's password
+</ParamField>
+
+<ParamField body="telephone" type="string" required>
+  Mobile number
+</ParamField>
+
+<ParamField body="firstname" type="string" required>
+  First name
+</ParamField>
+
+<ParamField body="lastname" type="string">
+  Last name
+</ParamField>
+
+<ParamField body="g-recaptcha-response" type="string" required>
+  Google reCAPTCHA response token
+</ParamField>
+
+<ParamField body="referral_code" type="string">
+  Referral code
+</ParamField>
+
+<ParamField body="localcart" type="object">
+  Cart to sync
+</ParamField>
+
+<ParamField body="localwishlist" type="array">
+  Wishlist to sync
+</ParamField>
+
+### Error Responses
+
+**400 Bad Request (Invalid Captcha)**
+```json
+{
+  "title": "Invalid Captcha Please Try Again"
+}
+```
+
+**400 Bad Request (Missing Captcha)**
+```json
+{
+  "title": "Please enter captcha details"
+}
+```
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.thesouledstore.com/api/v2/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "SecurePass123!",
+    "telephone": "9876543210",
+    "firstname": "Jane",
+    "lastname": "Smith",
+    "g-recaptcha-response": "03AGdBq27..."
+  }'
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    "https://api.thesouledstore.com/api/v2/register",
+    json={
+        "email": "user@example.com",
+        "password": "SecurePass123!",
+        "telephone": "9876543210",
+        "firstname": "Jane",
+        "lastname": "Smith",
+        "g-recaptcha-response": "03AGdBq27..."
+    }
+)
+```
+</CodeGroup>
+
+---
+
+## POST /api/v1/register-otp
+
+Initiate registration with OTP verification (step 1 of 2).
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  application/json
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform: "web" or "mobile"
+</ParamField>
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  Email address
+</ParamField>
+
+<ParamField body="telephone" type="string" required>
+  Mobile number (10 digits)
+</ParamField>
+
+<ParamField body="firstname" type="string" required>
+  First name
+</ParamField>
+
+<ParamField body="lastname" type="string">
+  Last name
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password
+</ParamField>
+
+<ParamField body="gender" type="string">
+  Gender
+</ParamField>
+
+<ParamField body="birthdate" type="string">
+  Birthdate
+</ParamField>
+
+<ParamField body="referral_code" type="string">
+  Referral code
+</ParamField>
+
+### Response
+
+<ResponseField name="msg" type="string">
+  "OTP sent successfully"
+</ResponseField>
+
+<ResponseField name="is_otp_sent" type="boolean">
+  true if OTP was sent
+</ResponseField>
+
+### Error Responses
+
+**400 Bad Request (Already Registered)**
+```json
+{
+  "title": "Your email is already registered with us"
+}
+```
+
+**400 Bad Request (Phone Exists)**
+```json
+{
+  "title": "Your mobile number is already registered with us"
+}
+```
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST "https://api.thesouledstore.com/api/v1/register-otp?platform=mobile" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "newuser@example.com",
+    "telephone": "9876543210",
+    "firstname": "Alex",
+    "lastname": "Johnson",
+    "password": "MySecurePass123"
+  }'
+```
+
+```python Python
+import requests
+
+# Step 1: Send OTP
+response = requests.post(
+    "https://api.thesouledstore.com/api/v1/register-otp",
+    params={"platform": "mobile"},
+    json={
+        "email": "newuser@example.com",
+        "telephone": "9876543210",
+        "firstname": "Alex",
+        "lastname": "Johnson",
+        "password": "MySecurePass123"
+    }
+)
+
+if response.json()["is_otp_sent"]:
+    print("OTP sent! Proceed to verify.")
+    # Step 2: Use /api/v1/verify-otp-register to complete
+```
+</CodeGroup>
+
+---
+
+## POST /api/v1/sendotp
+
+Send OTP for registration (legacy endpoint).
+
+**Deprecation Status**: May be deprecated based on `IS_REGISTER_API_DEPRECATED` setting.
+
+### Request Body
+
+<ParamField body="telephone" type="string" required>
+  Mobile number
+</ParamField>
+
+<ParamField body="email" type="string">
+  Email address (checked for uniqueness)
+</ParamField>
+
+<ParamField body="is_register" type="boolean">
+  Whether this is for registration
+</ParamField>
+
+### Response
+
+<ResponseField name="data" type="string">
+  "OTP sent successfully"
+</ResponseField>
+
+### Error Responses
+
+**400 Bad Request (Phone Exists)**
+```json
+{
+  "title": "This mobile number is already registered with us"
+}
+```
+
+**400 Bad Request (Rate Limited)**
+```json
+{
+  "title": "We've already sent you an OTP. You can request a new one in 30 seconds"
+}
+```
+
+---
+
+## POST /api/v1/verifyotp
+
+Verify OTP sent to mobile number during registration.
+
+### Request Body
+
+<ParamField body="telephone" type="string" required>
+  Mobile number that received the OTP
+</ParamField>
+
+<ParamField body="otp" type="string" required>
+  4-digit OTP code
+</ParamField>
+
+### Response
+
+**Success (200)**
+```json
+{
+  "message": "OTP verified successfully!"
+}
+```
+
+**Failure (400)**
+```json
+{
+  "message": "Wrong OTP! Please enter correct OTP."
+}
+```
+
+**Not Found (400)**
+```json
+{
+  "message": "OTP not found"
+}
+```
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.thesouledstore.com/api/v1/verifyotp \
+  -H "Content-Type: application/json" \
+  -d '{
+    "telephone": "9876543210",
+    "otp": "1234"
+  }'
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    "https://api.thesouledstore.com/api/v1/verifyotp",
+    json={
+        "telephone": "9876543210",
+        "otp": "1234"
+    }
+)
+
+if response.status_code == 200:
+    print("OTP verified successfully!")
+else:
+    print(f"Error: {response.json()['message']}")
+```
+</CodeGroup>
+
+---
+
+## POST /api/v1/resendotp
+
+Resend OTP for login or registration.
+
+### Request Body
+
+<ParamField body="telephone" type="string" required>
+  Mobile number
+</ParamField>
+
+<ParamField body="platform" type="string">
+  "login", "register", "enable_2fa", "disable_2fa", or "changemobile"
+</ParamField>
+
+<ParamField body="is_register" type="boolean">
+  Whether this is for registration
+</ParamField>
+
+<ParamField body="previous_telephone" type="string">
+  Previous phone number (for change mobile flow)
+</ParamField>
+
+<ParamField body="email" type="string">
+  Email address (for 2FA flows)
+</ParamField>
+
+<ParamField body="localcart" type="object">
+  Cart data (for login flow)
+</ParamField>
+
+<ParamField body="localwishlist" type="array">
+  Wishlist data (for login flow)
+</ParamField>
+
+### Response
+
+<ResponseField name="message" type="string">
+  "OTP sent successfully"
+</ResponseField>
+
+<ResponseField name="is_otp_sent" type="boolean">
+  true if successful
+</ResponseField>
+
+### Error Responses
+
+**400 Bad Request (Rate Limited)**
+```json
+{
+  "title": "We've already sent you an OTP. You can request a new one in 30 seconds"
+}
+```
+
+**400 Bad Request (Limit Exceeded)**
+```json
+{
+  "title": "Maximum limit exceeded"
+}
+```
+
+**400 Bad Request (Send Failed)**
+```json
+{
+  "title": "Error in sending OTP. Please try again"
+}
+```
+
+### Code Examples
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.thesouledstore.com/api/v1/resendotp \
+  -H "Content-Type: application/json" \
+  -d '{
+    "telephone": "9876543210",
+    "platform": "login"
+  }'
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    "https://api.thesouledstore.com/api/v1/resendotp",
+    json={
+        "telephone": "9876543210",
+        "platform": "register"
+    }
+)
+
+result = response.json()
+if result["is_otp_sent"]:
+    print("OTP resent successfully")
+```
+</CodeGroup>
+
+### Notes
+
+- OTP resend is rate-limited to prevent abuse (30 second cooldown)
+- Maximum resends per day limited by `RESEND_COUNT` configuration
+- Different OTP messages for web vs mobile platforms
+- OTP is stored in Redis with expiration

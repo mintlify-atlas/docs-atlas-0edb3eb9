@@ -1,0 +1,210 @@
+---
+title: 'Create Order'
+api: 'POST /api/v2/order'
+description: 'Create a new order with products from cart'
+---
+
+## Overview
+
+The order creation endpoint processes cart items and creates a new order. This endpoint handles product orders, gift vouchers, payment processing, and inventory allocation.
+
+## Authentication
+
+This endpoint requires user authentication via the `auth_required` decorator.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authenticated user session
+</ParamField>
+
+## Request Body
+
+<ParamField body="payment_method" type="string" required>
+  Payment method for the order. Supported values:
+  - `cod` - Cash on Delivery
+  - `upi` - UPI payment
+  - `prepaid` - Other prepaid methods
+</ParamField>
+
+<ParamField body="order_platform" type="string" default="MOBILE">
+  Platform where order is placed. Must be one of: `MOBILE`, `WEB`, `POS`
+</ParamField>
+
+<ParamField body="is_pos_order" type="boolean">
+  Whether this is a Point of Sale order
+</ParamField>
+
+<ParamField body="pos_store_id" type="integer">
+  Store ID if placing order through POS
+</ParamField>
+
+<ParamField body="pos_user_id" type="integer">
+  User ID of POS operator
+</ParamField>
+
+<ParamField body="purchase_reason_id" type="integer">
+  Reason code for purchase (used for store accounts)
+</ParamField>
+
+<ParamField body="is_hyperlocal" type="boolean">
+  Whether this is a same-day hyperlocal delivery order
+</ParamField>
+
+<ParamField body="timeslot" type="string">
+  Delivery timeslot for hyperlocal orders
+</ParamField>
+
+<ParamField body="store_id" type="integer">
+  Store ID for hyperlocal fulfillment
+</ParamField>
+
+<ParamField body="location_id" type="integer">
+  Location ID for hyperlocal delivery
+</ParamField>
+
+<ParamField body="is_abandon_cart_order" type="boolean">
+  Flag to track if order was created from abandoned cart recovery
+</ParamField>
+
+<ParamField body="shipments" type="array">
+  Array of shipment objects for split delivery orders. Each shipment contains:
+  - `standard` - Standard delivery items
+  - `same_day` - Same day delivery items
+  - `hyperlocal` - Hyperlocal delivery items
+</ParamField>
+
+<ParamField body="save_user_upi" type="boolean" query>
+  Save UPI details for future use (query parameter)
+</ParamField>
+
+<ParamField body="additional_info" type="object">
+  Additional payment information:
+  - `value` - UPI VPA for UPI payments
+</ParamField>
+
+## Order Creation Flow
+
+1. **Validation Phase**
+   - Validates user authentication and cart contents
+   - Checks COD eligibility based on pincode, cart value, and user history
+   - Validates product stock availability
+   - Ensures address details are complete
+
+2. **COD Restrictions**
+   - Gift vouchers: COD not allowed
+   - Product-specific: Some products don't support COD
+   - Amount limits: Min ₹{MIN_COD_VALUE}, Max ₹{MAX_COD_VALUE}
+   - Location: COD availability varies by pincode
+   - Hyperlocal orders: COD not supported for same-day delivery
+   - RTO history: COD may be disabled for users with multiple RTO orders
+
+3. **Order Processing**
+   - Creates order record with unique order reference number
+   - Allocates products from inventory
+   - Processes exclusive membership if applicable
+   - Creates has_products records for each line item
+   - Applies TSS Money, TSS Points, and gift vouchers
+   - Assigns warehouse for fulfillment
+
+4. **Special Handling**
+   - **Mystery Products**: Reveals actual product during order creation
+   - **Bundle Products**: Creates separate line items for bundle components
+   - **Complementary Products**: Adds free products if eligible
+   - **Welcome Note**: First-time buyers receive welcome product
+   - **Freebie Sale**: Limited quantity freebies for eligible orders
+
+## Response
+
+<ResponseField name="order" type="integer">
+  The unique order ID
+</ResponseField>
+
+<ResponseField name="method" type="integer">
+  Payment method code:
+  - `0` - Prepaid
+  - `1` - Cash on Delivery
+  - `3` - TSS Money
+</ResponseField>
+
+<ResponseField name="isValid" type="boolean">
+  Whether the order was successfully created
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Response identifier: `placed_order`
+</ResponseField>
+
+## Order Reference Number Format
+
+Order reference numbers are generated based on platform:
+- **MOBILE**: `M{order_id}`
+- **WEB**: `W{order_id}`
+- **POS**: `P{order_id}`
+
+## Error Responses
+
+<ResponseField name="title" type="string">
+  Error title
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Detailed error message
+</ResponseField>
+
+### Common Errors
+
+- `Please select an address` - No delivery address provided
+- `Enter phone number` - Phone number missing in address
+- `Can not deliver to given address` - Invalid country (only India supported)
+- `Some products are out of stock` - Insufficient inventory
+- `COD is not applicable` - COD validation failed
+- `Something went wrong, please try again` - Order creation failed
+- `Please select at least one product to place the order` - Empty cart
+- `Single quantity of Microsoft Azure product can be purchased` - Quantity restriction
+- `Single Nestle products can be purchased at a time` - Product restriction
+- `This slot is not available` - Hyperlocal timeslot unavailable
+
+## Example Request
+
+```json
+{
+  "payment_method": "upi",
+  "order_platform": "MOBILE",
+  "additional_info": {
+    "value": "user@paytm"
+  },
+  "os": "android",
+  "version": "4.5.0"
+}
+```
+
+## Example Response
+
+```json
+{
+  "order": 123456,
+  "method": 0,
+  "isValid": true,
+  "name": "placed_order"
+}
+```
+
+## Post-Order Processing
+
+ After successful order creation:
+
+1. Warehouse assignment task is queued
+2. Cart is persisted with order details
+3. Exclusive membership activated if purchased
+4. Refund amounts calculated for each product
+5. Cashback points allocated
+6. Inventory locked for the order
+7. Lifetime savings cache invalidated
+
+## Notes
+
+- Orders placed with TSS Money/Points create transaction locks to prevent duplicate orders
+- Transaction lock expires after configured timeout (TXN_LOCK_EXPIRY)
+- Hyperlocal orders automatically assign Borzo India courier (ID: 13)
+- Split delivery orders can have multiple shipment types in single order
+- Mystery products are resolved to actual products during order creation
+- First-time buyers automatically receive welcome note product

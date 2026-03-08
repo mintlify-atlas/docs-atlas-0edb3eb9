@@ -1,0 +1,526 @@
+---
+title: "Wishlist"
+description: "Manage user wishlist items with add, remove, and retrieve operations"
+---
+
+## Manage Wishlist
+
+<CodeGroup>
+```bash POST /api/v2/wishlist
+curl -X POST "https://api.example.com/api/v2/wishlist" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "payload": {
+      "operation": "add",
+      "data": {
+        "prod_id": 12345,
+        "quantity": 1,
+        "price": 599.00
+      }
+    }
+  }'
+```
+</CodeGroup>
+
+Manages wishlist operations including get, add, set, delete, and clear. All operations return the updated wishlist state.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier ('web' or 'mobile')
+</ParamField>
+
+<ParamField query="re_init" type="integer">
+  Force re-initialization of wishlist (1 = yes, 0 = no)
+</ParamField>
+
+### Body Parameters
+
+<ParamField body="payload" type="object" required>
+  Wishlist operation payload
+  
+  <ParamField body="operation" type="string" required>
+    Operation type: 'get', 'add', 'set', 'delete', or 'clear'
+  </ParamField>
+  
+  <ParamField body="data" type="object" optional>
+    Required for 'add', 'set', and 'delete' operations
+    
+    <ParamField body="prod_id" type="integer">
+      Product ID to add/update/remove
+    </ParamField>
+    
+    <ParamField body="quantity" type="integer">
+      Product quantity (typically 1 for wishlist)
+    </ParamField>
+    
+    <ParamField body="price" type="number">
+      Product price (for 'add' operation)
+    </ParamField>
+  </ParamField>
+</ParamField>
+
+---
+
+## Get Wishlist
+
+<CodeGroup>
+```bash POST /api/v2/wishlist (operation: get)
+curl -X POST "https://api.example.com/api/v2/wishlist" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "payload": {
+      "operation": "get"
+    }
+  }'
+```
+</CodeGroup>
+
+Retrieves current wishlist with all product details including images, stock, and pricing.
+
+### Response
+
+<ResponseField name="products" type="object">
+  Wishlist products container
+  
+  <ResponseField name="items" type="array">
+    Array of wishlist items
+    
+    <ResponseField name="prod_id" type="integer">
+      Product ID
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Product name
+    </ResponseField>
+    
+    <ResponseField name="price" type="number">
+      Product price
+    </ResponseField>
+    
+    <ResponseField name="images" type="array">
+      Product images (filtered by gender if applicable)
+    </ResponseField>
+    
+    <ResponseField name="stock" type="integer">
+      Available stock quantity
+    </ResponseField>
+    
+    <ResponseField name="prod_qty" type="integer">
+      Product quantity in wishlist
+    </ResponseField>
+    
+    <ResponseField name="gender_type" type="integer" optional>
+      0 = unisex, 1 = male, 2 = female
+    </ResponseField>
+    
+    <ResponseField name="variant" type="array" optional>
+      Product variants (for mystery products)
+      
+      <ResponseField name="id" type="integer">
+        Variant ID
+      </ResponseField>
+      
+      <ResponseField name="size" type="string">
+        Variant size
+      </ResponseField>
+      
+      <ResponseField name="stock" type="integer">
+        Variant stock
+      </ResponseField>
+    </ResponseField>
+    
+    <ResponseField name="is_mystery_product" type="boolean" optional>
+      Whether this is a mystery product
+    </ResponseField>
+    
+    <ResponseField name="gst_inclusive" type="boolean">
+      Whether GST is included in price
+    </ResponseField>
+  </ResponseField>
+  
+  <ResponseField name="total_items" type="integer">
+    Total number of items in wishlist
+  </ResponseField>
+</ResponseField>
+
+<ResponseExample>
+```json Response
+{
+  "products": {
+    "items": [
+      {
+        "prod_id": 12345,
+        "name": "Premium Cotton T-Shirt",
+        "price": 599.00,
+        "images": [
+          "https://cdn.example.com/products/12345/image1.jpg",
+          "https://cdn.example.com/products/12345/image2.jpg"
+        ],
+        "stock": 50,
+        "prod_qty": 1,
+        "gender_type": 1,
+        "gst_inclusive": true
+      },
+      {
+        "prod_id": 67890,
+        "name": "Mystery Box - Large",
+        "price": 1499.00,
+        "images": [
+          "https://cdn.example.com/products/67890/image1.jpg"
+        ],
+        "stock": 120,
+        "prod_qty": 1,
+        "variant": [
+          {
+            "id": 1001,
+            "size": "L",
+            "stock": 45
+          },
+          {
+            "id": 1002,
+            "size": "XL",
+            "stock": 75
+          }
+        ],
+        "is_mystery_product": true,
+        "gst_inclusive": true
+      }
+    ],
+    "total_items": 2
+  }
+}
+```
+</ResponseExample>
+
+---
+
+## Add to Wishlist
+
+<CodeGroup>
+```bash POST /api/v2/wishlist (operation: add)
+curl -X POST "https://api.example.com/api/v2/wishlist" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "payload": {
+      "operation": "add",
+      "data": {
+        "prod_id": 12345,
+        "quantity": 1,
+        "price": 599.00
+      }
+    }
+  }'
+```
+</CodeGroup>
+
+Adds a product to the wishlist. Triggers Facebook pixel event if enabled and syncs with search analytics.
+
+### Body Parameters
+
+<ParamField body="payload.operation" type="string" required>
+  Must be "add"
+</ParamField>
+
+<ParamField body="payload.data.prod_id" type="integer" required>
+  Product ID to add
+</ParamField>
+
+<ParamField body="payload.data.quantity" type="integer" required>
+  Quantity (typically 1 for wishlist)
+</ParamField>
+
+<ParamField body="payload.data.price" type="number" required>
+  Product price
+</ParamField>
+
+### Response
+
+Returns updated wishlist with all items (same format as Get Wishlist).
+
+<ResponseExample>
+```json Response
+{
+  "products": {
+    "items": [
+      {
+        "prod_id": 12345,
+        "name": "Premium Cotton T-Shirt",
+        "price": 599.00,
+        "images": [
+          "https://cdn.example.com/products/12345/image1.jpg"
+        ],
+        "stock": 50,
+        "prod_qty": 1,
+        "gst_inclusive": true
+      }
+    ],
+    "total_items": 1
+  }
+}
+```
+</ResponseExample>
+
+---
+
+## Update Wishlist Item
+
+<CodeGroup>
+```bash POST /api/v2/wishlist (operation: set)
+curl -X POST "https://api.example.com/api/v2/wishlist" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "payload": {
+      "operation": "set",
+      "data": {
+        "prod_id": 12345,
+        "quantity": 1
+      }
+    }
+  }'
+```
+</CodeGroup>
+
+Updates an existing wishlist item. Typically used to refresh product details.
+
+### Body Parameters
+
+<ParamField body="payload.operation" type="string" required>
+  Must be "set"
+</ParamField>
+
+<ParamField body="payload.data.prod_id" type="integer" required>
+  Product ID to update
+</ParamField>
+
+<ParamField body="payload.data.quantity" type="integer" required>
+  Updated quantity
+</ParamField>
+
+### Response
+
+Returns updated wishlist with all items.
+
+---
+
+## Remove from Wishlist
+
+<CodeGroup>
+```bash POST /api/v2/wishlist (operation: delete)
+curl -X POST "https://api.example.com/api/v2/wishlist" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "payload": {
+      "operation": "delete",
+      "data": {
+        "prod_id": 12345
+      }
+    }
+  }'
+```
+</CodeGroup>
+
+Removes a product from the wishlist.
+
+### Body Parameters
+
+<ParamField body="payload.operation" type="string" required>
+  Must be "delete"
+</ParamField>
+
+<ParamField body="payload.data.prod_id" type="integer" required>
+  Product ID to remove
+</ParamField>
+
+### Response
+
+Returns updated wishlist without the deleted item.
+
+<ResponseExample>
+```json Response
+{
+  "products": {
+    "items": [],
+    "total_items": 0
+  }
+}
+```
+</ResponseExample>
+
+---
+
+## Clear Wishlist
+
+<CodeGroup>
+```bash POST /api/v2/wishlist (operation: clear)
+curl -X POST "https://api.example.com/api/v2/wishlist" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "payload": {
+      "operation": "clear"
+    }
+  }'
+```
+</CodeGroup>
+
+Removes all items from the wishlist.
+
+### Body Parameters
+
+<ParamField body="payload.operation" type="string" required>
+  Must be "clear"
+</ParamField>
+
+### Response
+
+Returns empty wishlist.
+
+<ResponseExample>
+```json Response
+{
+  "products": {
+    "items": [],
+    "total_items": 0
+  }
+}
+```
+</ResponseExample>
+
+---
+
+## Sync Wishlist
+
+<CodeGroup>
+```bash POST /api/v2/wishlist/sync
+curl -X POST "https://api.example.com/api/v2/wishlist/sync" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "YOUR_JWT_TOKEN",
+    "localwishlist": {
+      "products": {
+        "items": [
+          {
+            "prod_id": 12345
+          },
+          {
+            "prod_id": 67890
+          }
+        ]
+      }
+    }
+  }'
+```
+</CodeGroup>
+
+Merges guest/local wishlist with user's account wishlist after login. All items from local wishlist are added to the database.
+
+### Body Parameters
+
+<ParamField body="token" type="string" required>
+  JWT authentication token
+</ParamField>
+
+<ParamField body="localwishlist" type="object" optional>
+  Guest wishlist to merge
+  
+  <ParamField body="products.items" type="array">
+    Array of products with prod_id
+    
+    <ParamField body="prod_id" type="integer">
+      Product ID
+    </ParamField>
+  </ParamField>
+</ParamField>
+
+### Response
+
+Returns merged wishlist with all items from both local and server.
+
+<ResponseExample>
+```json Response
+{
+  "products": {
+    "items": [
+      {
+        "prod_id": 12345,
+        "name": "Premium Cotton T-Shirt",
+        "price": 599.00,
+        "images": ["https://cdn.example.com/products/12345/image1.jpg"],
+        "stock": 50,
+        "prod_qty": 1,
+        "gst_inclusive": true
+      },
+      {
+        "prod_id": 67890,
+        "name": "Graphic Hoodie",
+        "price": 1299.00,
+        "images": ["https://cdn.example.com/products/67890/image1.jpg"],
+        "stock": 30,
+        "prod_qty": 1,
+        "gst_inclusive": true
+      }
+    ],
+    "total_items": 2
+  }
+}
+```
+
+```json Error - Blocked Account
+{
+  "title": "Unauthorized",
+  "description": "Your Account has been blocked, please contact thesouledstore team"
+}
+```
+</ResponseExample>
+
+---
+
+## Error Responses
+
+All wishlist endpoints may return these errors:
+
+<ResponseExample>
+```json Item Already Removed
+{
+  "title": "Bad Request",
+  "description": "Item already removed"
+}
+```
+
+```json Invalid Wishlist State
+{
+  "title": "Bad Request",
+  "description": "Please refresh wishlist"
+}
+```
+
+```json Unexpected Error
+{
+  "title": "Bad Request",
+  "description": "Unexpected error while processing wishlist. Please try again."
+}
+```
+</ResponseExample>
+
+---
+
+## Notes
+
+- Wishlist items are automatically re-initialized when accessing the `/wishlist` page
+- Product images are filtered based on gender type (male/female/unisex)
+- Mystery products show aggregated stock across all variants
+- GST inclusive pricing is calculated based on user status and system settings
+- Facebook pixel events are sent for wishlist additions when enabled
+- Changes are synced with search analytics for recommendation engine

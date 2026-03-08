@@ -1,0 +1,447 @@
+---
+title: "User Profile"
+description: "Manage user profile information including personal details, rewards, and account statistics"
+---
+
+## Get User Profile
+
+<CodeGroup>
+```bash GET /api/user/profile
+curl -X GET "https://api.example.com/api/user/profile" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json"
+```
+</CodeGroup>
+
+Retrieves complete user profile information including personal details, wallet balances, reward points, and order statistics.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier (e.g., 'web', 'mobile')
+</ParamField>
+
+### Response
+
+<ResponseField name="user_id" type="integer">
+  Unique identifier for the user
+</ResponseField>
+
+<ResponseField name="firstname" type="string">
+  User's first name
+</ResponseField>
+
+<ResponseField name="lastname" type="string">
+  User's last name
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  User's email address
+</ResponseField>
+
+<ResponseField name="telephone" type="string">
+  User's phone number
+</ResponseField>
+
+<ResponseField name="gender" type="string">
+  User's gender
+</ResponseField>
+
+<ResponseField name="birthdate" type="string">
+  User's date of birth (format: YYYY-MM-DD)
+</ResponseField>
+
+<ResponseField name="cashback" type="number">
+  Available cashback balance (rounded to 2 decimals)
+</ResponseField>
+
+<ResponseField name="tss_money" type="number">
+  Available TSS Money balance (rounded to 2 decimals)
+</ResponseField>
+
+<ResponseField name="tss_points" type="number">
+  Available TSS Points balance (rounded to 2 decimals)
+</ResponseField>
+
+<ResponseField name="next_Tss_Money_To_Expire" type="number">
+  Amount of TSS Money expiring next
+</ResponseField>
+
+<ResponseField name="tss_money_expiry" type="string" optional>
+  Expiry date for next TSS Money (null if none expiring)
+</ResponseField>
+
+<ResponseField name="next_Tss_Point_To_Expire" type="number">
+  Amount of TSS Points expiring next
+</ResponseField>
+
+<ResponseField name="tss_point_expiry" type="string" optional>
+  Expiry date for next TSS Points (null if none expiring)
+</ResponseField>
+
+<ResponseField name="order_count" type="integer">
+  Total number of orders placed by user
+</ResponseField>
+
+<ResponseField name="total_spending" type="number">
+  Total amount spent by user
+</ResponseField>
+
+<ResponseField name="successful_orders" type="integer">
+  Number of successfully completed orders
+</ResponseField>
+
+<ResponseField name="disable_birthdate" type="boolean">
+  Whether birthdate editing is disabled
+</ResponseField>
+
+<ResponseField name="has_password" type="integer">
+  Whether user has set a password (1 = yes, 0 = no)
+</ResponseField>
+
+<ResponseField name="is_two_fa" type="integer">
+  Whether two-factor authentication is enabled
+</ResponseField>
+
+<ResponseField name="referal_code" type="string">
+  User's referral code
+</ResponseField>
+
+<ResponseExample>
+```json Response
+{
+  "user_id": 12345,
+  "firstname": "John",
+  "lastname": "Doe",
+  "email": "john.doe@example.com",
+  "telephone": "9876543210",
+  "gender": "male",
+  "birthdate": "1990-05-15",
+  "cashback": 150.50,
+  "tss_money": 500.00,
+  "tss_points": 1250.00,
+  "next_Tss_Money_To_Expire": 100.00,
+  "tss_money_expiry": "2026-04-30",
+  "next_Tss_Point_To_Expire": 250.00,
+  "tss_point_expiry": "2026-05-15",
+  "order_count": 25,
+  "total_spending": 45000.00,
+  "successful_orders": 23,
+  "disable_birthdate": false,
+  "has_password": 1,
+  "is_two_fa": 1,
+  "referal_code": "JOHN2024"
+}
+```
+</ResponseExample>
+
+---
+
+## Update User Profile
+
+<CodeGroup>
+```bash POST /api/user/profile
+curl -X POST "https://api.example.com/api/user/profile" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstname": "John",
+    "lastname": "Doe",
+    "gender": "male",
+    "birthdate": "1990-05-15",
+    "telephone": "9876543210"
+  }'
+```
+</CodeGroup>
+
+Updates user profile information. Changing phone number requires OTP verification if two-factor authentication is enabled.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication
+</ParamField>
+
+### Body Parameters
+
+<ParamField body="firstname" type="string" required>
+  User's first name (will be sanitized)
+</ParamField>
+
+<ParamField body="lastname" type="string" required>
+  User's last name (will be sanitized)
+</ParamField>
+
+<ParamField body="gender" type="string" required>
+  User's gender
+</ParamField>
+
+<ParamField body="birthdate" type="string" required>
+  User's date of birth (YYYY-MM-DD format, use '0000-00-00' to skip)
+</ParamField>
+
+<ParamField body="telephone" type="string" required>
+  User's phone number (must be unique)
+</ParamField>
+
+<ParamField body="email" type="string" optional>
+  User's email (only updatable if no email exists or temporary email)
+</ParamField>
+
+### Response
+
+Returns updated user profile object with same fields as GET request.
+
+<ResponseExample>
+```json Success Response
+{
+  "user_id": 12345,
+  "firstname": "John",
+  "lastname": "Doe",
+  "email": "john.doe@example.com",
+  "telephone": "9876543210",
+  "gender": "male",
+  "birthdate": "1990-05-15",
+  "cashback": 150.50,
+  "tss_money": 500.00,
+  "tss_points": 1250.00
+}
+```
+
+```json Error - Duplicate Phone
+{
+  "title": "Bad Request",
+  "description": "This mobile number is already registered with us"
+}
+```
+</ResponseExample>
+
+---
+
+## Update Profile with Two-Factor Authentication
+
+<CodeGroup>
+```bash POST /api/user/profile/2fa
+curl -X POST "https://api.example.com/api/user/profile/2fa" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstname": "John",
+    "lastname": "Doe",
+    "gender": "male",
+    "birthdate": "1990-05-15",
+    "telephone": "9876543210",
+    "is_two_fa": true
+  }'
+```
+</CodeGroup>
+
+Updates user profile with two-factor authentication support. Sends OTP when phone number or 2FA status changes.
+
+### Body Parameters
+
+<ParamField body="firstname" type="string" required>
+  User's first name
+</ParamField>
+
+<ParamField body="lastname" type="string" required>
+  User's last name
+</ParamField>
+
+<ParamField body="gender" type="string" required>
+  User's gender
+</ParamField>
+
+<ParamField body="birthdate" type="string" required>
+  User's date of birth (YYYY-MM-DD)
+</ParamField>
+
+<ParamField body="telephone" type="string" required>
+  User's phone number
+</ParamField>
+
+<ParamField body="is_two_fa" type="boolean" required>
+  Enable or disable two-factor authentication
+</ParamField>
+
+<ParamField body="email" type="string" optional>
+  User's email address
+</ParamField>
+
+### Response
+
+<ResponseField name="telephone" type="string">
+  Updated phone number
+</ResponseField>
+
+<ResponseField name="is_otp_sent" type="boolean">
+  Whether OTP was sent (true if phone/2FA changed)
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Status message
+</ResponseField>
+
+<ResponseField name="disable_birthdate" type="boolean">
+  Whether birthdate editing is disabled
+</ResponseField>
+
+<ResponseField name="is_profile_updated" type="boolean">
+  Whether profile was updated without OTP
+</ResponseField>
+
+<ResponseField name="valid_token_count" type="integer">
+  Number of valid active tokens
+</ResponseField>
+
+<ResponseExample>
+```json OTP Sent Response
+{
+  "telephone": "9876543210",
+  "is_otp_sent": true,
+  "message": "OTP Sent successfully!",
+  "disable_birthdate": false
+}
+```
+
+```json Profile Updated (No OTP Required)
+{
+  "user_id": 12345,
+  "firstname": "John",
+  "lastname": "Doe",
+  "message": "Profile Updated successfully!",
+  "is_profile_updated": true,
+  "disable_birthdate": false,
+  "valid_token_count": 3
+}
+```
+
+```json Error - Maximum Attempts
+{
+  "title": "Bad Request",
+  "description": "Maximum limit exceeded"
+}
+```
+</ResponseExample>
+
+---
+
+## Verify Two-Factor OTP (Profile)
+
+<CodeGroup>
+```bash POST /api/user/profile/verify-otp
+curl -X POST "https://api.example.com/api/user/profile/verify-otp" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "telephone": "9876543210",
+    "otp": "123456"
+  }'
+```
+</CodeGroup>
+
+Verifies OTP sent during profile update and completes the update process.
+
+### Body Parameters
+
+<ParamField body="telephone" type="string" required>
+  Phone number where OTP was sent
+</ParamField>
+
+<ParamField body="otp" type="string" required>
+  One-time password received
+</ParamField>
+
+### Response
+
+Returns updated user profile with new access token if phone number changed.
+
+<ResponseField name="access_token" type="string">
+  New JWT access token
+</ResponseField>
+
+<ResponseField name="valid_token_count" type="integer">
+  Number of valid active sessions
+</ResponseField>
+
+<ResponseExample>
+```json Success Response
+{
+  "user_id": 12345,
+  "firstname": "John",
+  "lastname": "Doe",
+  "email": "john.doe@example.com",
+  "telephone": "9876543210",
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "valid_token_count": 2,
+  "is_two_fa": 1
+}
+```
+
+```json Error - Wrong OTP
+{
+  "message": "Wrong OTP! Please enter correct OTP."
+}
+```
+
+```json Error - OTP Expired
+{
+  "message": "Please try again later."
+}
+```
+</ResponseExample>
+
+---
+
+## Change Password
+
+<CodeGroup>
+```bash POST /api/user/change-password
+curl -X POST "https://api.example.com/api/user/change-password" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "old_password": "OldPassword123",
+    "password": "NewPassword456"
+  }'
+```
+</CodeGroup>
+
+Changes user password. Validates old password before updating. Logs out user from all other devices except current.
+
+### Body Parameters
+
+<ParamField body="old_password" type="string" required>
+  Current password for verification
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  New password to set
+</ParamField>
+
+### Response
+
+<ResponseField name="msg" type="string">
+  Success message
+</ResponseField>
+
+<ResponseExample>
+```json Success Response
+{
+  "msg": "Password Updated"
+}
+```
+
+```json Error - Wrong Password
+{
+  "title": "Bad Request",
+  "description": "Incorrect old password"
+}
+```
+</ResponseExample>

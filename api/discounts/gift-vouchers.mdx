@@ -1,0 +1,235 @@
+---
+title: 'Gift Vouchers'
+description: 'Apply and view gift vouchers'
+---
+
+## Apply Gift Voucher
+
+<api method="POST" url="/api/discount/gift-voucher" />
+
+Apply a gift voucher code to reduce the cart total.
+
+### Authentication
+
+Requires user authentication token.
+
+### Request Body
+
+<ParamField body="voucher_code" type="string" required>
+  Gift voucher code to apply
+</ParamField>
+
+### Response
+
+Returns the updated cart with gift voucher discount applied.
+
+<ResponseField name="products" type="object">
+  Products in cart with updated pricing
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  Cart metadata including gift voucher details
+</ResponseField>
+
+<ResponseField name="calculations" type="object">
+  Updated cart totals with voucher discount
+  <Expandable title="properties">
+    <ResponseField name="gift_voucher_value" type="number">
+      Total gift voucher discount applied
+    </ResponseField>
+    <ResponseField name="total" type="number">
+      Final cart total after voucher
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Validation Process
+
+1. **Code Sanitization** - Voucher code is sanitized
+2. **Ownership Check** - Verifies voucher belongs to user (by email or phone)
+3. **Status Check** - Ensures voucher is active (status=1)
+4. **Cart Validation** - Vouchers cannot be applied to gift-voucher-only carts
+5. **Discount Application** - Applies available voucher balance to cart
+
+<ResponseExample>
+```json
+{
+  "products": {
+    "items": [
+      {
+        "prod_id": 12345,
+        "product": "Classic T-Shirt",
+        "price": 799,
+        "quantity": 2,
+        "sub_total": 1598
+      }
+    ]
+  },
+  "meta": {
+    "items": [
+      {
+        "name": "gift_voucher",
+        "voucher_code": "GV2024ABC123"
+      },
+      {
+        "name": "calculations",
+        "sub_total": 1598,
+        "gift_voucher_value": 500,
+        "total": 1098
+      }
+    ]
+  }
+}
+```
+</ResponseExample>
+
+### Error Responses
+
+<ResponseField name="title" type="string">
+  Error title
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Detailed error message
+</ResponseField>
+
+<ResponseExample>
+```json
+{
+  "title": "Bad Request",
+  "description": "Please provide the voucher code"
+}
+```
+</ResponseExample>
+
+<ResponseExample>
+```json
+{
+  "title": "Bad Request",
+  "description": "Invalid voucher code"
+}
+```
+</ResponseExample>
+
+<ResponseExample>
+```json
+{
+  "title": "Bad Request",
+  "description": "Gift Voucher not applicable on current cart"
+}
+```
+</ResponseExample>
+
+## View Gift Vouchers
+
+<api method="GET" url="/api/discount/view-gift-vouchers" />
+
+Retrieve all available gift vouchers for the authenticated user.
+
+### Authentication
+
+Requires user authentication token.
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier (web/app)
+</ParamField>
+
+### Response
+
+Returns an array of gift vouchers owned by the user.
+
+<ResponseField name="name" type="string">
+  Name of the person who sent the gift voucher
+</ResponseField>
+
+<ResponseField name="voucher_code" type="string">
+  Unique voucher code
+</ResponseField>
+
+<ResponseField name="voucher_value" type="number">
+  Current balance/value of the voucher
+</ResponseField>
+
+<ResponseField name="voucher_initial_value" type="number">
+  Original value of the voucher when issued
+</ResponseField>
+
+<ResponseField name="event_id" type="string">
+  Event tracking ID (only for web platform)
+</ResponseField>
+
+<ResponseExample>
+```json
+[
+  {
+    "name": "John Doe",
+    "voucher_code": "GV2024ABC123",
+    "voucher_value": 500,
+    "voucher_initial_value": 1000
+  },
+  {
+    "name": "Jane Smith",
+    "voucher_code": "GV2024XYZ456",
+    "voucher_value": 750,
+    "voucher_initial_value": 750
+  },
+  {
+    "event_id": "pageview_1234567890"
+  }
+]
+```
+</ResponseExample>
+
+## Gift Voucher Ownership
+
+Gift vouchers are linked to users through:
+
+- **Email Address** - Primary identifier
+- **Phone Number** - Secondary identifier (if email is empty)
+
+The system checks both email and phone to find vouchers belonging to the user.
+
+### Database Query Logic
+
+```sql
+SELECT voucher_code, voucher_value, voucher_initial_value, sender_name
+FROM gift_vouchers gv
+INNER JOIN users u ON u.id = gv.from_id
+WHERE gv.status = 1 
+  AND (
+    gv.to_id = :user_email 
+    OR (gv.to_id IN ('', NULL) AND gv.to_phone = :user_phone)
+  )
+```
+
+## Gift Voucher Restrictions
+
+- Cannot be the only items in cart when applying voucher
+- Must have regular products in cart along with gift vouchers
+- Voucher must be active (status=1)
+- Voucher must belong to the authenticated user
+- Partial usage is supported (remaining balance preserved)
+
+## Purchase Gift Vouchers
+
+Gift vouchers can be purchased as products and will be:
+- Generated with unique codes
+- Sent to recipient's email/phone
+- Tracked in order history
+- Activated upon successful payment
+
+## Tracking & Analytics
+
+The endpoint includes Facebook event tracking for:
+- Page views
+- Voucher applications
+- Purchase events
+
+Event data includes:
+- User email and phone
+- Event source URL
+- Action source (web=1, app=2)
+- Client IP address
+- User agent information

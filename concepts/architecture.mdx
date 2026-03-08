@@ -1,0 +1,354 @@
+---
+title: 'Architecture Overview'
+description: 'Technical architecture and infrastructure of the e-commerce API platform'
+---
+
+## System Architecture
+
+The e-commerce API is built on a modern, scalable architecture designed to handle high-traffic retail operations. The system uses a microservices-oriented approach with multiple data stores and caching layers.
+
+## Technology Stack
+
+### Core Framework
+
+**Falcon WSGI Framework**
+- Lightweight, high-performance Python web framework
+- RESTful API design with explicit routing
+- Minimal overhead for maximum throughput
+- Custom middleware pipeline for request processing
+
+```python
+app = falcon.App(middleware=middleware)
+app.req_options.keep_blank_qs_values = True
+app.req_options.auto_parse_form_urlencoded = True
+```
+
+### Database Layer
+
+The platform uses a multi-database architecture for optimal performance and scalability:
+
+<CardGroup cols={2}>
+  <Card title="MySQL" icon="database">
+    Primary relational database for transactional data
+    - **Write Instance**: Product catalog, orders, users
+    - **Read Replica**: Query optimization and load distribution
+    - Connection pooling with SQLAlchemy ORM
+  </Card>
+  
+  <Card title="MongoDB (DocumentDB)" icon="leaf">
+    NoSQL database for flexible schema data
+    - Product metadata and catalogs
+    - Shopping cart persistence
+    - Session and analytics data
+  </Card>
+  
+  <Card title="Redis" icon="bolt">
+    In-memory data store for caching
+    - Multiple Redis instances for different purposes
+    - Session management and user tokens
+    - Real-time inventory buffers
+  </Card>
+  
+  <Card title="Elasticsearch" icon="magnifying-glass">
+    Search and analytics engine
+    - Product search and filtering
+    - User behavior analytics
+    - Recommendation engine data
+  </Card>
+</CardGroup>
+
+### Database Configuration
+
+```python
+# MySQL Write Connection
+engine = create_engine(
+    'mysql+pymysql://{user}:{password}@{host}:{port}/{database}',
+    pool_size=5,
+    max_overflow=30,
+    pool_pre_ping=True,
+    pool_recycle=60,
+    pool_timeout=60
+)
+
+# MySQL Read Replica
+engine_r = create_engine(
+    'mysql+pymysql://{user}:{password}@{host}:{port}/{database}',
+    pool_size=5,
+    max_overflow=30,
+    pool_pre_ping=True
+)
+```
+
+<Note>
+The API uses separate read and write connections to MySQL, allowing for horizontal scaling and improved query performance.
+</Note>
+
+## Middleware Pipeline
+
+Requests flow through a series of middleware components that handle cross-cutting concerns:
+
+```python
+middleware = [
+    DatabaseManager(db_session, db_session_r, mongoDb),
+    BlacklistHandler(),
+    AuthHandler(),
+    JSONTranslator(),
+    CartMiddleware(),
+    WishlistMiddleware(),
+    MultipartMiddleware(),
+    ActiveCartMiddleware(),
+    MysqlWishlistMiddleware()
+]
+```
+
+### Middleware Components
+
+<Accordion title="DatabaseManager">
+Manages database connections throughout the request lifecycle.
+
+**Responsibilities:**
+- Injects MySQL and MongoDB sessions into request context
+- Handles automatic commit/rollback on response
+- Manages connection pooling and cleanup
+- Separates read/write database operations
+
+```python
+def process_request(self, req, resp):
+    req.context["mongo_session"] = self.mongo_session
+    req.context['session'] = self._session_factory
+    req.context['session_r'] = self._session_factory_r
+```
+</Accordion>
+
+<Accordion title="AuthHandler">
+Handles JWT token validation and user authentication.
+
+**Features:**
+- JWT token decoding (standard and 512-bit)
+- User data caching in Redis (5-10 min TTL)
+- Two-factor authentication support
+- Public endpoint optimization (skips DB lookup)
+- Token blacklist validation
+
+```python
+# Optimized auth flow
+- Check if endpoint is public → skip auth if no token
+- Decode JWT token (supports 2FA tokens with "2f." prefix)
+- Try Redis cache for user data first
+- Fall back to MySQL query on cache miss
+- Validate user status and 2FA consistency
+```
+</Accordion>
+
+<Accordion title="CartMiddleware">
+Manages shopping cart state and persistence.
+
+**Features:**
+- Loads cart only for whitelisted endpoints (performance optimization)
+- Merges browser cart with server-side cart
+- Supports hyperlocal and split order modes
+- MySQL-based cart persistence
+- Lazy calculation of cart totals
+
+**Cart-Required Endpoints:**
+- `/api/v2/cart`, `/api/v2/validatecheckout`
+- `/api/v2/processorder`, `/api/v2/order`
+- Coupon and gift voucher endpoints
+</Accordion>
+
+<Accordion title="BlacklistHandler">
+Prevents access from blacklisted IPs and user agents.
+- Dedicated Redis instance for blacklist data
+- Real-time blocking without database queries
+</Accordion>
+
+<Accordion title="JSONTranslator">
+Automatically parses request body JSON and injects into `req.context['data']`.
+</Accordion>
+
+## Caching Strategy
+
+The platform implements a multi-tier caching strategy using Beaker and Redis:
+
+### Cache Regions
+
+```python
+cache_regions = {
+    'ultra_short_term': {
+        'expire': CACHE_ULTRA_SHORT_TERM,
+        'type': 'ext:redis',
+        'url': BEAKER_REDIS_URL
+    },
+    'mini_short_term': {
+        'expire': CACHE_MINI_SHORT_TERM,
+        'type': 'ext:redis'
+    },
+    'short_term': {
+        'expire': CACHE_SHORT_TERM,
+        'type': 'ext:redis'
+    },
+    'long_term': {
+        'expire': CACHE_LONG_TERM,
+        'type': 'ext:redis'
+    },
+    'ultra_long_term': {
+        'expire': CACHE_ULTRA_LONG_TERM,
+        'type': 'ext:redis'
+    },
+    'major_long_term': {
+        'expire': CACHE_MAJOR_LONG_TERM,
+        'type': 'ext:redis'
+    }
+}
+```
+
+### Redis Instances
+
+Multiple Redis instances serve different purposes:
+
+| Instance | Purpose | Configuration |
+|----------|---------|---------------|
+| **Primary Redis** | General caching, Beaker backend | `REDIS_HOST:REDIS_PORT` |
+| **User Redis** | User session data, auth cache | `USER_REDIS_HOST:USER_REDIS_PORT` |
+| **Payment Redis** | Payment processing state | `PAYMENT_REDIS_HOST:PAYMENT_REDIS_PORT` |
+| **Buffer Redis** | Inventory buffer, real-time stock | `REDIS_BUFFER_HOST:REDIS_BUFFER_PORT` |
+| **Blacklist Redis** | IP/user-agent blacklisting | `BLACKLIST_REDIS_HOST:BLACKLIST_REDIS_PORT` |
+| **CMS Redis** | Content management cache | `CMS_REDIS_HOST:CMS_REDIS_PORT` |
+
+<Info>
+The use of dedicated Redis instances prevents cache invalidation conflicts and allows for independent scaling based on workload.
+</Info>
+
+## API Versioning
+
+The API supports multiple versions through URL prefixes:
+
+```python
+API_PREFIX = '/api/v2'      # Main API version
+NEW_API_PREFIX = '/api/v3'   # Next generation endpoints
+HAPTIK_API_PREFIX = '/api/v2/haptik'  # Chatbot integration
+EXTERNAL_API_PREFIX = '/api/v2/external'  # Third-party apps
+```
+
+## Background Processing
+
+Asynchronous tasks are handled by **Celery** with multiple queues:
+
+- `CELERY_KINESIS_ORDER_QUEUE` - Order stream processing
+- `CELERY_KINESIS_PRODUCT_QUEUE` - Product sync to Kinesis
+- `CELERY_CANCEL_ORDER_QUEUE` - Order cancellation workflows
+- `CELERY_ORDER_REFUND_QUEUE` - Refund processing
+- `CELERY_COMMS_QUEUE` - Communication events (email, SMS)
+- `SYNC_QUEUE` - Data synchronization tasks
+
+## Infrastructure Components
+
+<CardGroup cols={2}>
+  <Card title="AWS Kinesis" icon="stream">
+    Real-time data streaming for:
+    - Order events
+    - Product updates
+    - Analytics pipelines
+  </Card>
+  
+  <Card title="AWS SQS" icon="rectangle-list">
+    Message queuing for:
+    - Webhook logging
+    - User blocking events
+    - Warehouse assignments
+  </Card>
+  
+  <Card title="AWS S3" icon="cloud">
+    Object storage for:
+    - Product images
+    - Generated sitemaps
+    - Export files
+  </Card>
+  
+  <Card title="Gunicorn + WSGI" icon="server">
+    Production server:
+    - Multi-worker processes
+    - Custom gunicorn configuration
+    - Health check endpoints
+  </Card>
+</CardGroup>
+
+## CORS Configuration
+
+The API supports CORS for authorized domains:
+
+```python
+cors = CORS(
+    allow_origins_list=[
+        'https://www.thesouledstore.com',
+        'https://uat.thesouledstore.com',
+        'https://dev.thesouledstore.ml',
+        # ... additional domains
+    ],
+    allow_all_headers=True,
+    allow_all_methods=True
+)
+```
+
+## Performance Optimizations
+
+### Connection Pooling
+
+All database connections use pooling to reduce overhead:
+
+```python
+pool_size=5          # Base connections
+max_overflow=30      # Peak load capacity
+pool_pre_ping=True   # Connection health checks
+pool_recycle=60      # Recycle connections every 60s
+pool_timeout=60      # Wait up to 60s for connection
+```
+
+### Public Endpoint Optimization
+
+Public catalog endpoints skip user authentication database queries when no auth token is provided, significantly reducing database load:
+
+```python
+PUBLIC_API_ENDPOINTS = [
+    "/api/v2/product/",
+    "/api/v2/products/",
+    "/api/v2/category/",
+    "/api/v2/graphql",
+    # ...
+]
+```
+
+### Cart Middleware Whitelisting
+
+Cart data is only loaded for endpoints that actually need it, avoiding unnecessary database queries:
+
+```python
+CART_REQUIRED_ENDPOINTS = [
+    "/api/v2/cart",
+    "/api/v2/validatecheckout",
+    "/api/v2/processorder",
+    # ...
+]
+```
+
+<Note>
+These optimizations reduce database queries by up to 70% for anonymous browsing traffic.
+</Note>
+
+## Deployment Architecture
+
+The application is containerized using Docker:
+
+- `Dockerfile` - Main application container
+- `Dockerfile-celery` - Celery worker container  
+- `Dockerfile-flower` - Celery monitoring
+- `docker-compose.yml` - Multi-service orchestration
+
+## Monitoring & Observability
+
+The platform integrates with multiple monitoring services:
+
+- **New Relic** - Application performance monitoring
+- **Elasticsearch** - Log aggregation and search
+- **Slack** - Exception notifications and alerts
+- Health check endpoint: `/api/v2/health`

@@ -1,0 +1,350 @@
+---
+title: "Artists"
+description: "Artist product listings and artist detail endpoints"
+---
+
+## Get Artist Products
+
+<RequestExample>
+```bash GET /api/v2/artists/{slug}/{page}
+GET /api/v2/artists/75692/1
+```
+</RequestExample>
+
+Retrieve a paginated list of products associated with a specific artist.
+
+### Path Parameters
+
+<ParamField path="slug" type="integer" required>
+  Artist ID (note: this is called "slug" in the path but expects an integer artist ID)
+</ParamField>
+
+<ParamField path="page" type="integer" required>
+  Page number for pagination (starts at 1)
+</ParamField>
+
+### Request Body (POST)
+
+You can also POST to this endpoint with filter options:
+
+<ParamField body="sort" type="integer" default="1">
+  Sort order for products:
+  - `0`: Sort alphabetically by product name
+  - `1`: Default sort (by category_search_sort and sort_order)
+  - `2`: Sort by newest (target_date descending)
+  - `3`: Sort by price (low to high)
+  - `4`: Sort by price (high to low)
+  - `5`: Sort alphabetically by product name
+</ParamField>
+
+<ParamField body="cats" type="array">
+  Array of category IDs to filter artist products by category
+</ParamField>
+
+### Response
+
+<ResponseField name="totalPages" type="integer">
+  Total number of pages available
+</ResponseField>
+
+<ResponseField name="products" type="array">
+  Array of product objects for this artist
+  
+  <Expandable title="Product Object">
+    <ResponseField name="id" type="integer">
+      Product ID
+    </ResponseField>
+    
+    <ResponseField name="product" type="string">
+      Product name
+    </ResponseField>
+    
+    <ResponseField name="url_key" type="string">
+      Product URL slug
+    </ResponseField>
+    
+    <ResponseField name="added_by" type="integer">
+      Artist ID who added this product
+    </ResponseField>
+    
+    <ResponseField name="price" type="number">
+      Regular price (includes GST if applicable)
+    </ResponseField>
+    
+    <ResponseField name="spl_price" type="number">
+      Special/sale price (0 if no discount)
+    </ResponseField>
+    
+    <ResponseField name="mrp" type="number">
+      Maximum retail price
+    </ResponseField>
+    
+    <ResponseField name="images" type="array">
+      Array of product image URLs
+    </ResponseField>
+    
+    <ResponseField name="prod_type" type="integer">
+      Product type (1 = simple, 3 = configurable, 6 = combo)
+    </ResponseField>
+    
+    <ResponseField name="prod_qty" type="integer">
+      Available quantity
+    </ResponseField>
+    
+    <ResponseField name="stock" type="integer">
+      Stock level
+    </ResponseField>
+    
+    <ResponseField name="variant" type="array">
+      Array of product variants
+    </ResponseField>
+    
+    <ResponseField name="is_avail" type="integer">
+      Product availability (1 = available)
+    </ResponseField>
+    
+    <ResponseField name="souled_out" type="integer">
+      Stock status (1 = in stock, 0 = sold out)
+    </ResponseField>
+    
+    <ResponseField name="category_search_sort" type="integer">
+      Artist-specific category sort order
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Pagination Details
+
+- **Page Size**: 18 products per page
+- Products are filtered by `added_by` field matching the artist ID
+- In-stock products appear first, followed by sold-out items
+- Default sort: by `category_search_sort` ascending, then `sort_order` ascending
+
+### Filtering
+
+When `cats` array is provided:
+- Products are filtered to only those in the specified categories
+- Sort order remains: souled_out → category_search_sort → sort_order
+
+---
+
+## Get Artist Details
+
+<RequestExample>
+```bash GET /api/v2/artist/{slug}
+GET /api/v2/artist/harry-potter
+```
+</RequestExample>
+
+Retrieve detailed information about a specific artist.
+
+### Path Parameters
+
+<ParamField path="slug" type="string" required>
+  Artist URL key/slug
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier:
+  - `web`: Web platform (action_source = 1)
+  - Other values: Mobile/app (action_source = 2)
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="integer">
+  Artist ID
+</ResponseField>
+
+<ResponseField name="firstname" type="string">
+  Artist name
+</ResponseField>
+
+<ResponseField name="url_key" type="string">
+  Artist URL slug
+</ResponseField>
+
+<ResponseField name="profile_pic" type="array">
+  Array of artist profile picture URLs
+</ResponseField>
+
+<ResponseField name="cover_pic" type="array">
+  Array of desktop cover image URLs
+</ResponseField>
+
+<ResponseField name="mobile_cover_pic" type="array">
+  Array of mobile cover image URLs
+</ResponseField>
+
+<ResponseField name="art_status" type="integer">
+  Artist status
+</ResponseField>
+
+<ResponseField name="is_merch" type="integer">
+  Whether this is official merchandise (1 = yes, 0 = no)
+</ResponseField>
+
+<ResponseField name="sale_start_date" type="string">
+  Sale period start date (format: YYYY-MM-DD HH:MM:SS)
+</ResponseField>
+
+<ResponseField name="sale_end_date" type="string">
+  Sale period end date (format: YYYY-MM-DD HH:MM:SS)
+</ResponseField>
+
+<ResponseField name="sale_cover_pic" type="string">
+  Desktop cover image during sale period (JSON string)
+</ResponseField>
+
+<ResponseField name="sale_mob_cover_pic" type="string">
+  Mobile cover image during sale period (JSON string)
+</ResponseField>
+
+<ResponseField name="event_id" type="string">
+  Facebook pageview event ID (web platform only)
+</ResponseField>
+
+### Image Handling
+
+1. **Profile Pictures**: JSON-parsed array of image URLs
+2. **Cover Images**: JSON-parsed arrays of desktop and mobile cover images
+3. **Sale Period Images**: During sale period (between sale_start_date and sale_end_date):
+   - `cover_pic` is replaced with `sale_cover_pic`
+   - `mobile_cover_pic` is replaced with `sale_mob_cover_pic`
+4. **Timezone**: Date comparisons use Asia/Kolkata timezone
+
+### Error Responses
+
+- **404 Not Found**: Artist slug doesn't exist
+
+---
+
+## Get Artist Listing
+
+<RequestExample>
+```bash GET /api/v2/product-listing-artist
+GET /api/v2/product-listing-artist
+```
+</RequestExample>
+
+Retrieve a complete listing of artists with official merchandise, including their tags.
+
+### Response
+
+<ResponseField name="artists" type="array">
+  Array of artist objects
+  
+  <Expandable title="Artist Object">
+    <ResponseField name="id" type="integer">
+      Artist ID
+    </ResponseField>
+    
+    <ResponseField name="url_key" type="string">
+      Artist URL slug
+    </ResponseField>
+    
+    <ResponseField name="firstname" type="string">
+      Artist name
+    </ResponseField>
+    
+    <ResponseField name="art_status" type="integer">
+      Artist status
+    </ResponseField>
+    
+    <ResponseField name="profile_pic" type="string">
+      Profile picture URL
+    </ResponseField>
+    
+    <ResponseField name="is_merch" type="integer">
+      Official merchandise flag (always 1 in this listing)
+    </ResponseField>
+    
+    <ResponseField name="tagged" type="array">
+      Array of tags associated with this artist
+      
+      <Expandable title="Tag Object">
+        <ResponseField name="tag_name" type="string">
+          Display name of the tag
+        </ResponseField>
+        
+        <ResponseField name="tag_slug" type="string">
+          URL slug of the tag
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="artist_filter_tags" type="array">
+  Unique list of all tags used across all artists
+  
+  <Expandable title="Filter Tag Object">
+    <ResponseField name="tag_name" type="string">
+      Display name of the tag
+    </ResponseField>
+    
+    <ResponseField name="tag_slug" type="string">
+      URL slug of the tag
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Implementation Details
+
+- Only returns artists where `is_merch = 1` (official merchandise)
+- Tags are fetched from the `tagging_tagged` table where `taggable_type = 'User'`
+- Each artist includes their associated tags for filtering
+- Results include a global list of all unique tags for filter UI
+- Results are cached in short-term cache
+
+---
+
+## Get Superstar Listing
+
+<RequestExample>
+```bash GET /api/v2/superstars
+GET /api/v2/superstars
+```
+</RequestExample>
+
+Retrieve a listing of superstar categories (typically WWE wrestlers or entertainment figures).
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier for analytics tracking
+</ParamField>
+
+### Response
+
+<ResponseField name="data" type="array">
+  Array of superstar category objects
+  
+  <Expandable title="Superstar Object">
+    <ResponseField name="category" type="string">
+      Superstar/category name
+    </ResponseField>
+    
+    <ResponseField name="url_key" type="string">
+      Category URL slug
+    </ResponseField>
+    
+    <ResponseField name="images" type="string">
+      Category image(s)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="event_id" type="string">
+  Facebook pageview event ID (web platform only)
+</ResponseField>
+
+### Implementation Details
+
+- Returns categories where `parent_id = 344` (superstar parent category)
+- Only active categories (`is_active = 1`)
+- Limited to 200 results
+- Sorted by `sort_order`
+- Results are cached in long-term cache

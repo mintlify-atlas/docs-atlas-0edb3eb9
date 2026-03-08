@@ -1,0 +1,276 @@
+---
+title: 'Retrieve Orders'
+api: 'GET /api/v2/order'
+description: 'List all orders for authenticated user with product details'
+---
+
+## Overview
+
+Retrieve all orders for the authenticated user, including order details, product information, and order status. The endpoint returns orders sorted by most recent first, excluding draft orders (status 0) and invalid orders (status 17).
+
+## Authentication
+
+This endpoint requires user authentication via the `auth_required` decorator.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authenticated user session
+</ParamField>
+
+## Response
+
+Returns an array of order objects:
+
+<ResponseField name="id" type="integer">
+  Unique order ID
+</ResponseField>
+
+<ResponseField name="order_ref_no" type="string">
+  Human-readable order reference number (e.g., "M123456", "W789012")
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  ID of the user who placed the order
+</ResponseField>
+
+<ResponseField name="order_status" type="integer">
+  Current order status ID. See [Order Status Values](#order-status-values)
+</ResponseField>
+
+<ResponseField name="display_name" type="string">
+  User-friendly status name (e.g., "Order Placed", "Shipped", "Delivered")
+</ResponseField>
+
+<ResponseField name="payment_method" type="integer">
+  Payment method used:
+  - `0` - Prepaid/Online
+  - `1` - Cash on Delivery (COD)
+  - `3` - TSS Money
+</ResponseField>
+
+<ResponseField name="total" type="decimal">
+  Order total amount in rupees
+</ResponseField>
+
+<ResponseField name="sub_total" type="decimal">
+  Subtotal before discounts and charges
+</ResponseField>
+
+<ResponseField name="shipping_charge" type="decimal">
+  Shipping charges applied
+</ResponseField>
+
+<ResponseField name="discount" type="decimal">
+  Total discount applied
+</ResponseField>
+
+<ResponseField name="coupon_discount" type="decimal">
+  Discount from coupon code
+</ResponseField>
+
+<ResponseField name="cashback_used" type="decimal">
+  Cashback amount applied to order
+</ResponseField>
+
+<ResponseField name="tss_money_used" type="decimal">
+  TSS Money (wallet) amount used
+</ResponseField>
+
+<ResponseField name="tss_points_used" type="decimal">
+  TSS Points redeemed for discount
+</ResponseField>
+
+<ResponseField name="gift_voucher_value" type="decimal">
+  Gift voucher amount applied
+</ResponseField>
+
+<ResponseField name="exclusive_discount" type="decimal">
+  Exclusive membership discount amount
+</ResponseField>
+
+<ResponseField name="is_exclusive" type="integer">
+  Whether order was placed by exclusive member (1 = yes, 0 = no)
+</ResponseField>
+
+<ResponseField name="courier_id" type="integer">
+  Assigned courier partner ID
+</ResponseField>
+
+<ResponseField name="flag_id" type="integer">
+  Priority flag ID for special handling
+</ResponseField>
+
+<ResponseField name="created_at" type="datetime">
+  Timestamp when order was created
+</ResponseField>
+
+<ResponseField name="updated_at" type="datetime">
+  Timestamp of last update
+</ResponseField>
+
+<ResponseField name="show_feedback" type="integer">
+  Whether to show feedback form (1 = show, 0 = don't show)
+</ResponseField>
+
+<ResponseField name="cart" type="string">
+  JSON string containing cart data with products and address. See [Cart Structure](#cart-structure)
+</ResponseField>
+
+## Order Status Values
+
+The `order_status` field can have the following values:
+
+| Status ID | Display Name | Description |
+|-----------|--------------|-------------|
+| 0 | Draft | Order not yet placed (excluded from results) |
+| 1 | Order Placed | Order confirmed and placed |
+| 2 | Processing | Order being processed |
+| 3 | Delivered | Order successfully delivered |
+| 4 | Cancelled | Order cancelled |
+| 5 | On Hold | Order temporarily on hold |
+| 6 | Packed | Order packed and ready to ship |
+| 7 | Shipped | Order shipped |
+| 8 | Out for Delivery | Order out for delivery |
+| 9 | Failed Delivery | Delivery attempt failed |
+| 15 | RTO (Return to Origin) | Order returned to warehouse |
+| 17 | Invalid | Invalid order (excluded from results) |
+| 28 | RTO In Transit | Return shipment in transit |
+| 29 | RTO Delivered | Return shipment delivered to warehouse |
+| 30 | Return Initiated | Customer return initiated |
+| 31 | Return Picked Up | Return pickup completed |
+| 32 | Return In Transit | Return shipment in transit |
+| 33 | Return Received | Return received at warehouse |
+| 34 | Reverse Pickup Terminated | Return pickup cancelled |
+
+## Cart Structure
+
+The `cart` field contains a JSON object with:
+
+<ResponseField name="products.items" type="array">
+  Array of product objects in the order
+</ResponseField>
+
+<ResponseField name="products.items[].prod_id" type="integer">
+  Product variant ID
+</ResponseField>
+
+<ResponseField name="products.items[].parent_prod_id" type="integer">
+  Parent product ID
+</ResponseField>
+
+<ResponseField name="products.items[].product" type="string">
+  Product name
+</ResponseField>
+
+<ResponseField name="products.items[].quantity" type="integer">
+  Quantity ordered
+</ResponseField>
+
+<ResponseField name="products.items[].price" type="decimal">
+  Unit price
+</ResponseField>
+
+<ResponseField name="products.items[].images" type="array">
+  Product image URLs
+</ResponseField>
+
+<ResponseField name="products.items[].size" type="string">
+  Product size/variant
+</ResponseField>
+
+<ResponseField name="products.items[].category" type="string">
+  Product category
+</ResponseField>
+
+## Example Response
+
+```json
+[
+  {
+    "id": 123456,
+    "order_ref_no": "M123456",
+    "user_id": 789,
+    "order_status": 3,
+    "display_name": "Delivered",
+    "payment_method": 0,
+    "total": 1299.00,
+    "sub_total": 1499.00,
+    "shipping_charge": 0.00,
+    "discount": 200.00,
+    "coupon_discount": 150.00,
+    "cashback_used": 0.00,
+    "tss_money_used": 50.00,
+    "tss_points_used": 0.00,
+    "gift_voucher_value": 0.00,
+    "exclusive_discount": 0.00,
+    "is_exclusive": 0,
+    "courier_id": 5,
+    "flag_id": 1,
+    "created_at": "2024-03-15T10:30:00",
+    "updated_at": "2024-03-20T14:45:00",
+    "show_feedback": 1,
+    "cart": "{\"products\":{\"items\":[{\"prod_id\":45678,\"parent_prod_id\":12345,\"product\":\"Graphic T-Shirt\",\"quantity\":1,\"price\":799.00,\"size\":\"M\",\"category\":\"Topwear\"}]}}"
+  },
+  {
+    "id": 123455,
+    "order_ref_no": "M123455",
+    "user_id": 789,
+    "order_status": 7,
+    "display_name": "Shipped",
+    "payment_method": 1,
+    "total": 899.00,
+    "sub_total": 899.00,
+    "shipping_charge": 0.00,
+    "discount": 0.00,
+    "coupon_discount": 0.00,
+    "cashback_used": 0.00,
+    "tss_money_used": 0.00,
+    "tss_points_used": 0.00,
+    "gift_voucher_value": 0.00,
+    "exclusive_discount": 100.00,
+    "is_exclusive": 1,
+    "courier_id": 3,
+    "flag_id": 18,
+    "created_at": "2024-03-18T15:20:00",
+    "updated_at": "2024-03-19T09:30:00",
+    "show_feedback": 0,
+    "cart": "{\"products\":{\"items\":[{\"prod_id\":56789,\"parent_prod_id\":23456,\"product\":\"Polo T-Shirt\",\"quantity\":1,\"price\":899.00,\"size\":\"L\",\"category\":\"Topwear\"}]}}"
+  }
+]
+```
+
+## Additional Endpoints
+
+### Get Order Details with Product Status
+
+```
+GET /api/v2/ordernew
+GET /api/v3/order
+```
+
+Returns orders with detailed product-level status information.
+
+### Get Order Line Items
+
+```
+GET /api/v2/orderhasproducts/{orderId}
+GET /api/v3/orderhasproducts/{orderId}
+```
+
+Retrieve detailed line items (has_products) for a specific order.
+
+### Get Orders with Date Filter
+
+```
+GET /api/v2/contact-us-orders
+```
+
+Retrieve orders with date range filtering for customer support.
+
+## Notes
+
+- Orders are returned in descending order by ID (most recent first)
+- Draft orders (status 0) and invalid orders (status 17) are automatically excluded
+- The `show_feedback` field indicates whether the order is eligible for feedback
+- Cart JSON is rebuilt from order data if not stored with the order
+- All monetary values are in INR (Indian Rupees)
+- Timestamps are in UTC format

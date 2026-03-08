@@ -1,80 +1,221 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick Start"
+description: "Get up and running with the e-commerce API in minutes"
 ---
 
-## Get started in three steps
+## Get Started in 5 Steps
 
-Get your documentation site running locally and make your first customization.
+Follow this guide to set up the API locally and make your first request.
 
-### Step 1: Set up your local environment
+<Steps>
+  <Step title="Install Dependencies">
+    Install Python 3.10+ and required system packages:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash Ubuntu/Debian
+    sudo apt-get update
+    sudo apt-get install -y python3.10 python3.10-dev python3-pip
+    sudo apt-get install -y build-essential libffi-dev libssl-dev libxml2-dev
+    sudo apt-get install -y libmysqlclient-dev
+    ```
 
-### Step 2: Deploy your changes
+    Install Python dependencies:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash
+    pip install -r requirement.txt
+    ```
+  </Step>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+  <Step title="Configure Environment">
+    Copy the example environment file and configure your settings:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash
+    cp .env.example .env
+    ```
 
-### Step 3: Go live
+    Update the `.env` file with your database credentials:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    ```bash .env
+    # Database Configuration
+    HOST=localhost
+    USER=your_mysql_user
+    PASSWORD=your_mysql_password
+    DATABASE=ecommerce_db
+    DBPORT=3306
 
-## Next steps
+    # MongoDB Configuration
+    MONGO_HOST=localhost
+    MONGO_PORT=27017
+    MONGO_DATABASE=ecommerce
 
-Now that you have your docs running, explore these key features:
+    # Redis Configuration
+    REDIS_HOST=localhost
+    REDIS_PORT=6379
+
+    # API Configuration
+    PORT=8001
+    SECRET_KEY=your_secret_key_here
+    JWT_EXPIRY_DAY=30
+    ```
+  </Step>
+
+  <Step title="Set Up Databases">
+    Ensure MySQL, MongoDB, and Redis are running:
+
+    <CodeGroup>
+    ```bash MySQL
+    # Start MySQL
+    sudo systemctl start mysql
+
+    # Create database
+    mysql -u root -p
+    CREATE DATABASE ecommerce_db;
+    ```
+
+    ```bash MongoDB
+    # Start MongoDB
+    sudo systemctl start mongod
+    ```
+
+    ```bash Redis
+    # Start Redis
+    sudo systemctl start redis-server
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Start the API Server">
+    Run the application using Gunicorn:
+
+    ```bash
+    gunicorn main:app -b 0.0.0.0:8001 -w 4 --timeout 1200
+    ```
+
+    The API will be available at `http://localhost:8001`
+  </Step>
+
+  <Step title="Make Your First Request">
+    Test the API with a product listing request:
+
+    <CodeGroup>
+    ```bash curl
+    curl http://localhost:8001/api/v2/products/1/1
+    ```
+
+    ```python Python
+    import requests
+
+    response = requests.get('http://localhost:8001/api/v2/products/1/1')
+    products = response.json()
+    print(products)
+    ```
+
+    ```javascript JavaScript
+    fetch('http://localhost:8001/api/v2/products/1/1')
+      .then(response => response.json())
+      .then(data => console.log(data));
+    ```
+    </CodeGroup>
+
+    Expected response:
+
+    ```json
+    {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "products": [...],
+        "total": 100,
+        "page": 1,
+        "per_page": 20
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Next Steps
+
+Now that you have the API running, explore these key features:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Authentication" icon="key" href="/authentication">
+    Learn how to authenticate users and secure API requests
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/auth/login">
+    Explore all available endpoints and their usage
+  </Card>
+  <Card title="Architecture" icon="diagram-project" href="/concepts/architecture">
+    Understand the system architecture and design patterns
+  </Card>
+  <Card title="Deployment" icon="rocket" href="/guides/deployment">
+    Deploy the API to production with Docker
+  </Card>
 </CardGroup>
 
+## Common Operations
+
+<AccordionGroup>
+  <Accordion title="Register a New User">
+    ```bash
+    curl -X POST http://localhost:8001/api/v2/register \
+      -H "Content-Type: application/json" \
+      -d '{
+        "email": "user@example.com",
+        "password": "SecurePassword123",
+        "first_name": "John",
+        "last_name": "Doe",
+        "phone_no": "+1234567890"
+      }'
+    ```
+  </Accordion>
+
+  <Accordion title="Login and Get Token">
+    ```bash
+    curl -X POST http://localhost:8001/api/v2/login \
+      -H "Content-Type: application/json" \
+      -d '{
+        "email": "user@example.com",
+        "password": "SecurePassword123"
+      }'
+    ```
+
+    Response includes a JWT token:
+    ```json
+    {
+      "code": 200,
+      "message": "Login successful",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Add Item to Cart">
+    ```bash
+    curl -X POST http://localhost:8001/api/v2/cart \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer YOUR_TOKEN" \
+      -d '{
+        "operation": "add",
+        "prod_id": 12345,
+        "quantity": 1
+      }'
+    ```
+  </Accordion>
+
+  <Accordion title="Create an Order">
+    ```bash
+    curl -X POST http://localhost:8001/api/v2/order \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer YOUR_TOKEN" \
+      -d '{
+        "address_id": 1,
+        "payment_method": 1,
+        "platform": "WEB"
+      }'
+    ```
+  </Accordion>
+</AccordionGroup>
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  For detailed endpoint documentation, see the [API Reference](/api/auth/login) section.
 </Note>

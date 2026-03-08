@@ -1,0 +1,660 @@
+---
+title: "User Addresses"
+description: "Manage user delivery addresses including create, read, update, and delete operations"
+---
+
+## Get User Addresses
+
+<CodeGroup>
+```bash GET /api/user/address
+curl -X GET "https://api.example.com/api/user/address" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json"
+```
+</CodeGroup>
+
+Retrieves all active addresses for the authenticated user, sorted by default status and creation date.
+
+### Headers
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for authentication
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier (e.g., 'web', 'mobile')
+</ParamField>
+
+### Response
+
+Returns an array of address objects.
+
+<ResponseField name="id" type="integer">
+  Unique address identifier
+</ResponseField>
+
+<ResponseField name="user_id" type="integer">
+  User ID who owns this address
+</ResponseField>
+
+<ResponseField name="firstname" type="string">
+  First name for delivery
+</ResponseField>
+
+<ResponseField name="lastname" type="string">
+  Last name for delivery
+</ResponseField>
+
+<ResponseField name="address1" type="string">
+  Primary address line
+</ResponseField>
+
+<ResponseField name="address2" type="string">
+  Secondary address line (apartment, suite, etc.)
+</ResponseField>
+
+<ResponseField name="address3" type="string">
+  Landmark
+</ResponseField>
+
+<ResponseField name="address4" type="string" optional>
+  Additional address information
+</ResponseField>
+
+<ResponseField name="flat" type="string" optional>
+  Flat/apartment number
+</ResponseField>
+
+<ResponseField name="city" type="string">
+  City name
+</ResponseField>
+
+<ResponseField name="postcode" type="integer">
+  Postal/ZIP code
+</ResponseField>
+
+<ResponseField name="zone_id" type="integer">
+  State/province ID
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  State/province name
+</ResponseField>
+
+<ResponseField name="country_id" type="integer">
+  Country ID
+</ResponseField>
+
+<ResponseField name="country_code" type="string">
+  Country calling code (default: '91')
+</ResponseField>
+
+<ResponseField name="phone_no" type="integer">
+  Contact phone number
+</ResponseField>
+
+<ResponseField name="address_type" type="string">
+  Address type: 'HOME', 'WORK', or 'OTHER'
+</ResponseField>
+
+<ResponseField name="is_default" type="integer">
+  Default address flag (1 = default, 0 = not default)
+</ResponseField>
+
+<ResponseField name="is_active" type="integer">
+  Active status (1 = active, 0 = deleted)
+</ResponseField>
+
+<ResponseField name="latitude" type="string" optional>
+  Geographic latitude (up to 6 decimals)
+</ResponseField>
+
+<ResponseField name="longitude" type="string" optional>
+  Geographic longitude (up to 6 decimals)
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Address creation timestamp
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  Last update timestamp
+</ResponseField>
+
+<ResponseExample>
+```json Response
+[
+  {
+    "id": 567,
+    "user_id": 12345,
+    "firstname": "John",
+    "lastname": "Doe",
+    "address1": "123 Main Street",
+    "address2": "Apt 4B",
+    "address3": "Near Central Park",
+    "address4": null,
+    "flat": "4B",
+    "city": "Mumbai",
+    "postcode": 400001,
+    "zone_id": 45,
+    "state": "Maharashtra",
+    "country_id": 99,
+    "country_code": "91",
+    "phone_no": 9876543210,
+    "address_type": "HOME",
+    "is_default": 1,
+    "is_active": 1,
+    "latitude": "19.075983",
+    "longitude": "72.877655",
+    "created_at": "2025-01-15T10:30:00",
+    "updated_at": "2025-01-15T10:30:00"
+  },
+  {
+    "id": 568,
+    "user_id": 12345,
+    "firstname": "John",
+    "lastname": "Doe",
+    "address1": "456 Business Plaza",
+    "address2": "Floor 12",
+    "address3": "Opposite Metro Station",
+    "city": "Mumbai",
+    "postcode": 400051,
+    "zone_id": 45,
+    "state": "Maharashtra",
+    "country_id": 99,
+    "country_code": "91",
+    "phone_no": 9876543210,
+    "address_type": "WORK",
+    "is_default": 0,
+    "is_active": 1,
+    "latitude": null,
+    "longitude": null,
+    "created_at": "2025-02-20T14:20:00",
+    "updated_at": "2025-02-20T14:20:00"
+  }
+]
+```
+</ResponseExample>
+
+---
+
+## Get Single Address
+
+<CodeGroup>
+```bash GET /api/user/address/{address_id}
+curl -X GET "https://api.example.com/api/user/address/567" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json"
+```
+</CodeGroup>
+
+Retrieves a specific address by ID. Only returns addresses belonging to the authenticated user.
+
+### Path Parameters
+
+<ParamField path="address_id" type="integer" required>
+  Unique identifier of the address
+</ParamField>
+
+### Response
+
+Returns a single address object with same fields as the list response.
+
+<ResponseExample>
+```json Response
+{
+  "id": 567,
+  "user_id": 12345,
+  "firstname": "John",
+  "lastname": "Doe",
+  "address1": "123 Main Street",
+  "address2": "Apt 4B",
+  "address3": "Near Central Park",
+  "city": "Mumbai",
+  "postcode": 400001,
+  "zone_id": 45,
+  "state": "Maharashtra",
+  "country_id": 99,
+  "country_code": "91",
+  "phone_no": 9876543210,
+  "address_type": "HOME",
+  "is_default": 1,
+  "is_active": 1,
+  "latitude": "19.075983",
+  "longitude": "72.877655",
+  "created_at": "2025-01-15T10:30:00",
+  "updated_at": "2025-01-15T10:30:00"
+}
+```
+
+```json Error - Not Found
+{
+  "title": "Bad Request",
+  "description": "Address not found"
+}
+```
+</ResponseExample>
+
+---
+
+## Create Address
+
+<CodeGroup>
+```bash POST /api/user/address
+curl -X POST "https://api.example.com/api/user/address" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstname": "John",
+    "lastname": "Doe",
+    "address1": "123 Main Street",
+    "address2": "Apt 4B",
+    "address3": "Near Central Park",
+    "flat": "4B",
+    "city": "Mumbai",
+    "postcode": "400001",
+    "zone_id": 45,
+    "country_id": 99,
+    "country_code": "91",
+    "phone_no": "9876543210",
+    "address_type": "HOME",
+    "is_default": true,
+    "location": {
+      "latitude": 19.075983,
+      "longitude": 72.877655
+    }
+  }'
+```
+</CodeGroup>
+
+Creates a new delivery address for the user. Validates phone number and postal code before saving.
+
+### Body Parameters
+
+<ParamField body="firstname" type="string" required>
+  First name for delivery
+</ParamField>
+
+<ParamField body="lastname" type="string" required>
+  Last name for delivery (use '.' if only one name)
+</ParamField>
+
+<ParamField body="address1" type="string" required>
+  Primary address line
+</ParamField>
+
+<ParamField body="address2" type="string" required>
+  Secondary address line
+</ParamField>
+
+<ParamField body="address3" type="string" required>
+  Landmark
+</ParamField>
+
+<ParamField body="address4" type="string" optional>
+  Additional address details
+</ParamField>
+
+<ParamField body="flat" type="string" optional>
+  Flat/apartment number
+</ParamField>
+
+<ParamField body="city" type="string" required>
+  City name
+</ParamField>
+
+<ParamField body="postcode" type="string" required>
+  Valid postal code for the country
+</ParamField>
+
+<ParamField body="zone_id" type="integer" required>
+  State/province ID (must be > 20)
+</ParamField>
+
+<ParamField body="country_id" type="integer" required>
+  Country ID (must be > 0)
+</ParamField>
+
+<ParamField body="country_code" type="string" default="91">
+  Country calling code
+</ParamField>
+
+<ParamField body="phone_no" type="string" required>
+  Valid 10-digit phone number
+</ParamField>
+
+<ParamField body="address_type" type="string" default="HOME">
+  Address type: 'HOME', 'WORK', or 'OTHER'
+</ParamField>
+
+<ParamField body="is_default" type="boolean" required>
+  Set as default address (unsets other defaults)
+</ParamField>
+
+<ParamField body="location" type="object" optional>
+  Geographic coordinates
+  
+  <ParamField body="latitude" type="number">
+    Latitude (up to 6 decimal places)
+  </ParamField>
+  
+  <ParamField body="longitude" type="number">
+    Longitude (up to 6 decimal places)
+  </ParamField>
+</ParamField>
+
+<ParamField body="is_new_user" type="boolean" optional>
+  Set to true if creating address during user registration
+</ParamField>
+
+<ParamField body="email" type="string" optional>
+  Required if is_new_user is true
+</ParamField>
+
+<ParamField body="gender" type="string" optional>
+  Required if is_new_user is true
+</ParamField>
+
+### Response
+
+Returns array of all user addresses after creation.
+
+<ResponseExample>
+```json Success Response
+[
+  {
+    "id": 569,
+    "user_id": 12345,
+    "firstname": "John",
+    "lastname": "Doe",
+    "address1": "123 Main Street",
+    "address2": "Apt 4B",
+    "address3": "Near Central Park",
+    "flat": "4B",
+    "city": "Mumbai",
+    "postcode": 400001,
+    "zone_id": 45,
+    "state": "Maharashtra",
+    "country_id": 99,
+    "country_code": "91",
+    "phone_no": 9876543210,
+    "address_type": "HOME",
+    "is_default": 1,
+    "is_active": 1,
+    "latitude": "19.075983",
+    "longitude": "72.877655",
+    "created_at": "2026-03-08T11:45:00",
+    "updated_at": "2026-03-08T11:45:00"
+  }
+]
+```
+
+```json Error - Invalid Phone
+{
+  "title": "Bad Request",
+  "description": "Enter a valid phone number"
+}
+```
+
+```json Error - Invalid Postal Code
+{
+  "title": "Bad Request",
+  "description": "Please Enter Valid Postal Code For The Selected Country"
+}
+```
+
+```json Error - Missing Email
+{
+  "title": "Bad Request",
+  "description": "Please add Email before processing to order"
+}
+```
+</ResponseExample>
+
+---
+
+## Update Address
+
+<CodeGroup>
+```bash POST /api/user/address (with action=put)
+curl -X POST "https://api.example.com/api/user/address" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "put",
+    "address_id": 567,
+    "firstname": "John",
+    "lastname": "Doe",
+    "address1": "123 Main Street Updated",
+    "address2": "Apt 4B",
+    "address3": "Near Central Park",
+    "city": "Mumbai",
+    "postcode": "400001",
+    "zone_id": 45,
+    "country_id": 99,
+    "country_code": "91",
+    "phone_no": "9876543210",
+    "address_type": "HOME",
+    "is_default": true
+  }'
+```
+</CodeGroup>
+
+Updates an existing address. If the address is used in past orders and content changes, the old address is soft-deleted and a new one is created to preserve order history.
+
+### Body Parameters
+
+<ParamField body="action" type="string" required>
+  Must be "put" for update operation
+</ParamField>
+
+<ParamField body="address_id" type="integer" required>
+  ID of address to update
+</ParamField>
+
+All other parameters are the same as create address (firstname, lastname, address1, etc.)
+
+### Response
+
+Returns array of all user addresses after update.
+
+<ResponseExample>
+```json Success Response
+[
+  {
+    "id": 567,
+    "user_id": 12345,
+    "firstname": "John",
+    "lastname": "Doe",
+    "address1": "123 Main Street Updated",
+    "address2": "Apt 4B",
+    "address3": "Near Central Park",
+    "city": "Mumbai",
+    "postcode": 400001,
+    "zone_id": 45,
+    "state": "Maharashtra",
+    "country_id": 99,
+    "country_code": "91",
+    "phone_no": 9876543210,
+    "address_type": "HOME",
+    "is_default": 1,
+    "is_active": 1,
+    "created_at": "2025-01-15T10:30:00",
+    "updated_at": "2026-03-08T12:00:00"
+  }
+]
+```
+
+```json Error - Invalid Input
+{
+  "title": "Bad Request",
+  "description": "Kindly enter address correctly."
+}
+```
+</ResponseExample>
+
+---
+
+## Delete Address
+
+<CodeGroup>
+```bash POST /api/user/address?address_id=567 (with action=delete)
+curl -X POST "https://api.example.com/api/user/address?address_id=567" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "delete"
+  }'
+```
+</CodeGroup>
+
+Deletes an address by setting it as inactive. Addresses used in past orders are soft-deleted to preserve order history.
+
+### Body Parameters
+
+<ParamField body="action" type="string" required>
+  Must be "delete" for delete operation
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="address_id" type="integer" required>
+  ID of address to delete
+</ParamField>
+
+### Response
+
+Returns array of remaining active addresses.
+
+<ResponseExample>
+```json Success Response
+[
+  {
+    "id": 568,
+    "user_id": 12345,
+    "firstname": "John",
+    "lastname": "Doe",
+    "address1": "456 Business Plaza",
+    "address2": "Floor 12",
+    "address3": "Opposite Metro Station",
+    "city": "Mumbai",
+    "postcode": 400051,
+    "zone_id": 45,
+    "state": "Maharashtra",
+    "country_id": 99,
+    "country_code": "91",
+    "phone_no": 9876543210,
+    "address_type": "WORK",
+    "is_default": 0,
+    "is_active": 1,
+    "created_at": "2025-02-20T14:20:00",
+    "updated_at": "2025-02-20T14:20:00"
+  }
+]
+```
+</ResponseExample>
+
+---
+
+## Validate Pincode
+
+<CodeGroup>
+```bash GET /api/pincode/{pincode}
+curl -X GET "https://api.example.com/api/pincode/400001" \
+  -H "Content-Type: application/json"
+```
+</CodeGroup>
+
+Checks if delivery is available to a specific pincode and provides estimated delivery dates.
+
+### Path Parameters
+
+<ParamField path="pincode" type="string" required>
+  Postal code to validate
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="product_id" type="integer" optional>
+  Product ID for warehouse-specific delivery estimates
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Whether the pincode is serviceable
+</ResponseField>
+
+<ResponseField name="status_code" type="integer">
+  200 if serviceable, 201 if not
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Delivery information
+  
+  <ResponseField name="serviceability" type="integer">
+    1 if serviceable, 0 if not
+  </ResponseField>
+  
+  <ResponseField name="check_cod" type="boolean">
+    Whether COD is available
+  </ResponseField>
+  
+  <ResponseField name="min_estimated_days" type="integer">
+    Minimum delivery days
+  </ResponseField>
+  
+  <ResponseField name="max_estimated_days" type="integer">
+    Maximum delivery days
+  </ResponseField>
+  
+  <ResponseField name="min_estimated_date" type="string">
+    Earliest delivery date (DD/MM/YYYY)
+  </ResponseField>
+  
+  <ResponseField name="max_estimated_date" type="string">
+    Latest delivery date (DD/MM/YYYY)
+  </ResponseField>
+  
+  <ResponseField name="zone" type="string">
+    Delivery zone (e.g., "ZONE A", "ZONE B")
+  </ResponseField>
+  
+  <ResponseField name="warehouse_name" type="string" optional>
+    Nearest warehouse (if product_id provided)
+  </ResponseField>
+  
+  <ResponseField name="distance_in_km" type="number" optional>
+    Distance from warehouse in kilometers
+  </ResponseField>
+</ResponseField>
+
+<ResponseExample>
+```json Serviceable Pincode
+{
+  "success": true,
+  "status_code": 200,
+  "data": {
+    "serviceability": 1,
+    "check_cod": true,
+    "min_estimated_days": 3,
+    "max_estimated_days": 5,
+    "min_estimated_date": "11/03/2026",
+    "max_estimated_date": "13/03/2026",
+    "zone": "ZONE A",
+    "warehouse_name": "Mumbai Warehouse",
+    "distance_in_km": 12.5
+  }
+}
+```
+
+```json Non-Serviceable Pincode
+{
+  "success": false,
+  "status_code": 201,
+  "data": {}
+}
+```
+</ResponseExample>

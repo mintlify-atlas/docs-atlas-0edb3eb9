@@ -1,0 +1,300 @@
+---
+title: "Products"
+description: "Product listing and detail endpoints for the e-commerce catalog"
+---
+
+## Get Product Listing
+
+<RequestExample>
+```bash GET /api/v2/products/{cat}/{page}
+GET /api/v2/products/157/1
+```
+</RequestExample>
+
+Retrieve a paginated list of products for a specific category.
+
+### Path Parameters
+
+<ParamField path="cat" type="integer" required>
+  Category ID to filter products. Special handling for categories:
+  - `374` returns products from categories 374 and 391
+  - `157` returns products from categories 157 and 527
+</ParamField>
+
+<ParamField path="page" type="integer" required>
+  Page number for pagination (starts at 1)
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="sort" type="integer" default="1">
+  Sort order for products:
+  - `0`: Sort alphabetically by product name
+  - `1`: Default sort order (by sort_order field)
+  - `2`: Sort by newest (target_date descending)
+  - `3`: Sort by price (low to high)
+  - `4`: Sort by price (high to low)
+  - `5`: Sort alphabetically by product name
+</ParamField>
+
+### Request Body (POST)
+
+You can also POST to this endpoint with filter options:
+
+<ParamField body="sort" type="integer" default="1">
+  Sort order (same values as query parameter)
+</ParamField>
+
+<ParamField body="tags" type="array">
+  Array of tag slugs to filter products by theme/tag
+</ParamField>
+
+<ParamField body="cats" type="array">
+  Array of category IDs for additional filtering
+</ParamField>
+
+### Response
+
+<ResponseField name="totalPages" type="integer">
+  Total number of pages available
+</ResponseField>
+
+<ResponseField name="products" type="array">
+  Array of product objects
+  
+  <Expandable title="Product Object">
+    <ResponseField name="id" type="integer">
+      Product ID
+    </ResponseField>
+    
+    <ResponseField name="product" type="string">
+      Product name
+    </ResponseField>
+    
+    <ResponseField name="url_key" type="string">
+      Product URL slug
+    </ResponseField>
+    
+    <ResponseField name="price" type="number">
+      Regular price (includes GST if applicable)
+    </ResponseField>
+    
+    <ResponseField name="spl_price" type="number">
+      Special/sale price (0 if no discount)
+    </ResponseField>
+    
+    <ResponseField name="mrp" type="number">
+      Maximum retail price
+    </ResponseField>
+    
+    <ResponseField name="exclusive_price" type="number">
+      Price for exclusive members
+    </ResponseField>
+    
+    <ResponseField name="images" type="array">
+      Array of product image URLs
+    </ResponseField>
+    
+    <ResponseField name="prod_type" type="integer">
+      Product type:
+      - `1`: Simple product
+      - `3`: Configurable product (with variants)
+      - `6`: Combo product
+      - `8`: Gift voucher
+    </ResponseField>
+    
+    <ResponseField name="prod_qty" type="integer">
+      Available quantity
+    </ResponseField>
+    
+    <ResponseField name="stock" type="integer">
+      Stock level (capped at threshold)
+    </ResponseField>
+    
+    <ResponseField name="variant" type="array">
+      Array of product variants (for configurable products)
+    </ResponseField>
+    
+    <ResponseField name="gst" type="number">
+      GST percentage
+    </ResponseField>
+    
+    <ResponseField name="is_avail" type="integer">
+      Product availability (1 = available, 0 = unavailable)
+    </ResponseField>
+    
+    <ResponseField name="souled_out" type="integer">
+      Stock status indicator (1 = in stock, 0 = sold out)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Pagination Details
+
+- **Page Size**: 18 products per page
+- **Calculation**: `skips = page_size * (page_num - 1)`
+- Products are sorted with in-stock items appearing first
+
+---
+
+## Get Product Detail
+
+<RequestExample>
+```bash POST /api/v2/product/{product_slug}
+POST /api/v2/product/harry-potter-gryffindor-t-shirt
+```
+</RequestExample>
+
+Retrieve detailed information for a specific product.
+
+### Path Parameters
+
+<ParamField path="product_slug" type="string" required>
+  URL-encoded product slug (URL key)
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier:
+  - `web`: Web platform (action_source = 1)
+  - Other values: Mobile/app (action_source = 2)
+</ParamField>
+
+<ParamField query="gender_type" type="string">
+  Filter images by gender type:
+  - `0`: Unisex (shows all images)
+  - `1`: Male images
+  - `2`: Female images
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="integer">
+  Product ID
+</ResponseField>
+
+<ResponseField name="product" type="string">
+  Product name
+</ResponseField>
+
+<ResponseField name="url_key" type="string">
+  Product URL slug
+</ResponseField>
+
+<ResponseField name="price" type="number">
+  Final price after GST and pricelist adjustments
+</ResponseField>
+
+<ResponseField name="spl_price" type="number">
+  Special price (0 if no discount)
+</ResponseField>
+
+<ResponseField name="exclusive_price" type="number">
+  Exclusive member price
+</ResponseField>
+
+<ResponseField name="show_exclusive_message" type="boolean">
+  Whether to display exclusive pricing message
+</ResponseField>
+
+<ResponseField name="mrp" type="number">
+  Maximum retail price
+</ResponseField>
+
+<ResponseField name="images" type="array">
+  Array of product images filtered by gender_type if specified
+</ResponseField>
+
+<ResponseField name="variant" type="array">
+  Product variants with stock and pricing information
+  
+  <Expandable title="Variant Object">
+    <ResponseField name="parent_id" type="integer">
+      Variant ID
+    </ResponseField>
+    
+    <ResponseField name="price" type="number">
+      Variant price
+    </ResponseField>
+    
+    <ResponseField name="stock" type="integer">
+      Variant stock level
+    </ResponseField>
+    
+    <ResponseField name="attributes" type="array">
+      Variant attributes (e.g., size, color)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="options" type="array">
+  Options for combo products (prod_type = 6)
+</ResponseField>
+
+<ResponseField name="prod_type" type="integer">
+  Product type (1 = simple, 3 = configurable, 6 = combo, 8 = gift voucher)
+</ResponseField>
+
+<ResponseField name="prod_qty" type="integer">
+  Available quantity for simple products
+</ResponseField>
+
+<ResponseField name="gst" type="number">
+  GST percentage
+</ResponseField>
+
+<ResponseField name="rating_count" type="integer">
+  Number of ratings
+</ResponseField>
+
+<ResponseField name="avg_rating" type="number">
+  Average rating score
+</ResponseField>
+
+<ResponseField name="avg_product_rating" type="number">
+  Calculated average product rating
+</ResponseField>
+
+<ResponseField name="is_printable" type="integer">
+  Whether product is printable (1 = yes, 0 = no)
+</ResponseField>
+
+<ResponseField name="is_exchangeable" type="integer">
+  Whether product is exchangeable
+</ResponseField>
+
+<ResponseField name="is_returnable" type="integer">
+  Whether product is returnable
+</ResponseField>
+
+<ResponseField name="exchange_return_message" type="string">
+  Message about exchange/return policy for this product
+</ResponseField>
+
+<ResponseField name="pageview_event_id" type="string">
+  Facebook pageview event ID (web platform only)
+</ResponseField>
+
+<ResponseField name="viewcontent_event_id" type="string">
+  Facebook view content event ID (web platform only)
+</ResponseField>
+
+### Pricing Logic
+
+1. Prices include GST based on user session settings
+2. Exclusive pricing applies for exclusive members
+3. Pricelist adjustments are applied based on user session
+4. Tax slab GST may override product GST for specific price ranges
+
+### Variant Information
+
+- Configurable products (prod_type = 3) include variant arrays
+- Variants are filtered by size list configuration
+- Stock is capped at the variant stock threshold
+- Each variant includes price, stock, and attribute information
+
+### Error Responses
+
+- **404 Not Found**: Product slug doesn't exist or product is unavailable/deleted
+- **400 Bad Request**: Invalid request (GET method not supported for detail endpoint)

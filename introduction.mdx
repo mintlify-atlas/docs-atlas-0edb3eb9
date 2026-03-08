@@ -1,0 +1,138 @@
+---
+title: "Introduction"
+description: "E-commerce backend API service built with Falcon framework"
+---
+
+## Welcome to Test Project
+
+Test Project is a comprehensive e-commerce backend API service built with the Falcon framework. It provides robust REST endpoints for managing catalogs, carts, checkouts, orders, and user accounts with enterprise-grade features including multi-database support, advanced caching, and seamless third-party integrations.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get up and running with the API in minutes
+  </Card>
+  <Card title="Authentication" icon="key" href="/authentication">
+    Learn how to authenticate your API requests
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/auth/login">
+    Explore the complete API documentation
+  </Card>
+  <Card title="Architecture" icon="diagram-project" href="/concepts/architecture">
+    Understand the system architecture
+  </Card>
+</CardGroup>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Comprehensive REST API" icon="globe">
+    Full-featured e-commerce endpoints for catalog, cart, checkout, orders, and user management
+  </Card>
+  <Card title="Multi-Database Support" icon="database">
+    MySQL for relational data, MongoDB for flexible schemas, and Redis for high-performance caching
+  </Card>
+  <Card title="Async Task Processing" icon="gears">
+    Celery-based background task processing for order fulfillment, notifications, and data synchronization
+  </Card>
+  <Card title="GraphQL Support" icon="diagram-nested">
+    Flexible GraphQL endpoint for efficient data querying alongside traditional REST APIs
+  </Card>
+  <Card title="Payment Integration" icon="credit-card">
+    Built-in support for payment gateways and shipping providers with automated order processing
+  </Card>
+  <Card title="Advanced Caching" icon="bolt">
+    Beaker and Redis-powered caching layers for optimized performance and reduced database load
+  </Card>
+  <Card title="Social Authentication" icon="users">
+    JWT-based authentication with support for Google, Facebook, and Apple social login
+  </Card>
+  <Card title="Real-time Inventory" icon="boxes-stacked">
+    Live inventory tracking and order management with automated stock synchronization
+  </Card>
+</CardGroup>
+
+## Technology Stack
+
+The API is built on a modern Python stack optimized for high-performance e-commerce operations:
+
+- **Web Framework**: Falcon 3.x - Fast, lightweight WSGI framework
+- **Databases**: MySQL (primary), MongoDB (catalog/cache), Redis (sessions/cache)
+- **Task Queue**: Celery with Redis broker for asynchronous processing
+- **Caching**: Beaker with Redis backend for multi-tier caching
+- **Search**: Elasticsearch for product search and filtering
+- **Graph Database**: Dgraph for relationship queries
+- **API**: REST + GraphQL endpoints
+- **Authentication**: JWT with social OAuth2 support
+
+## API Capabilities
+
+<AccordionGroup>
+  <Accordion title="Authentication & User Management">
+    - User registration and login with OTP verification
+    - Social login (Google, Facebook, Apple)
+    - JWT token-based authentication
+    - Profile management and address handling
+    - Wishlist and order history
+  </Accordion>
+  
+  <Accordion title="Catalog Management">
+    - Product listings with pagination and filtering
+    - Category and artist-based browsing
+    - Product variants and pricing tiers
+    - Image sitemaps and SEO optimization
+    - Real-time inventory tracking
+  </Accordion>
+  
+  <Accordion title="Shopping Cart & Checkout">
+    - Cart operations (add, update, remove items)
+    - Coupon and discount application
+    - Gift voucher support
+    - Shipping cost calculation
+    - Address validation and delivery estimates
+  </Accordion>
+  
+  <Accordion title="Order Processing">
+    - Order creation and payment processing
+    - Order tracking and status updates
+    - Cancellation and refund handling
+    - Exchange and return processing
+    - Automated notifications (SMS, email, WhatsApp)
+  </Accordion>
+  
+  <Accordion title="Payments & Discounts">
+    - Multiple payment method support
+    - Coupon validation and application
+    - Wallet and loyalty points
+    - Gift vouchers
+    - Cashback processing
+  </Accordion>
+  
+  <Accordion title="Integrations">
+    - GraphQL API for flexible queries
+    - Product search with Elasticsearch
+    - Shipping provider integration (Clickpost)
+    - Payment gateway webhooks
+    - Third-party analytics and marketing tools
+  </Accordion>
+</AccordionGroup>
+
+## Getting Started
+
+<Steps>
+  <Step title="Review Prerequisites">
+    Ensure you have Python 3.10+, MySQL, MongoDB, and Redis installed and running
+  </Step>
+  <Step title="Set Up Your Environment">
+    Clone the repository and configure your environment variables using the `.env.example` template
+  </Step>
+  <Step title="Install Dependencies">
+    Install required Python packages and initialize the database schema
+  </Step>
+  <Step title="Start the API Server">
+    Run the Falcon application with Gunicorn and start making API requests
+  </Step>
+</Steps>
+
+<Card title="Continue to Quick Start" icon="arrow-right" href="/quickstart">
+  Follow our step-by-step guide to get the API running locally
+</Card>

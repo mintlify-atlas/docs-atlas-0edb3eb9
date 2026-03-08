@@ -1,0 +1,304 @@
+---
+title: "GraphQL API"
+description: "Query product data efficiently using GraphQL"
+icon: "diagram-nested"
+---
+
+## Overview
+
+The GraphQL API provides a flexible alternative to REST endpoints for querying product listings, product details, banners, and navigation menus. The endpoint supports both GET and POST requests with query and variable parameters.
+
+## Endpoint
+
+```
+POST /api/v2/graphql
+GET /api/v2/graphql
+```
+
+### CMS GraphQL Endpoint
+
+```
+POST /api/v2/cms/graphql
+```
+
+## Content Types
+
+The GraphQL endpoint accepts three content types:
+
+- `application/json` - Standard JSON requests with query and variables
+- `application/graphql` - Raw GraphQL query strings
+- `application/x-www-form-urlencoded` - Form-encoded requests
+
+## Schema Overview
+
+The GraphQL schema is built with Graphene and provides two main query types:
+
+### Main Schema
+
+- **product** - Fetch individual product details
+- **listing** - Query product listings with filtering and pagination
+
+### CMS Schema
+
+- **productdetail** - Fetch product detail page data
+- **bannerurl** - Query banner configurations
+- **desktopnavmenu** - Desktop navigation menu structure
+- **mobilenavmenu** - Mobile navigation menu structure
+
+## Query Examples
+
+### Fetch Product Listing
+
+<CodeGroup>
+
+```graphql GraphQL Query
+query ProductListing($filters: FilterInput, $page: Int, $size: Int, $sort: Sort) {
+  listing(filters: $filters, page: $page, size: $size, sort: $sort) {
+    products {
+      id
+      name
+      price
+      spl_price
+      images
+      sale_url
+      tags
+      category {
+        id
+        name
+      }
+    }
+    total
+    page
+    size
+    filters {
+      categories
+      tags
+      artists
+      priceRange
+    }
+  }
+}
+```
+
+```json Variables
+{
+  "page": 1,
+  "size": 20,
+  "sort": "DEFAULT",
+  "filters": {
+    "category": [12, 45],
+    "price": {
+      "min": 500,
+      "max": 5000
+    },
+    "tags": ["trending", "new-arrival"]
+  }
+}
+```
+
+```bash cURL Request
+curl -X POST https://api.example.com/api/v2/graphql \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -d '{
+    "query": "query ProductListing($filters: FilterInput, $page: Int) { listing(filters: $filters, page: $page) { products { id name price sale_url } } }",
+    "variables": {
+      "page": 1,
+      "filters": {
+        "category": [12]
+      }
+    }
+  }'
+```
+
+</CodeGroup>
+
+### Fetch Single Product
+
+<CodeGroup>
+
+```graphql GraphQL Query
+query GetProduct($id: Int!) {
+  product(id: $id) {
+    id
+    name
+    description
+    price
+    spl_price
+    images
+    variants {
+      id
+      size
+      color
+      stock
+    }
+    category {
+      id
+      name
+      parent_id
+    }
+  }
+}
+```
+
+```json Variables
+{
+  "id": 12345
+}
+```
+
+</CodeGroup>
+
+### Fetch Product Detail Page (CMS)
+
+<CodeGroup>
+
+```graphql GraphQL Query
+query ProductDetailPage($sale_url: String!) {
+  productdetail(sale_url: $sale_url) {
+    id
+    name
+    description
+    images
+    seo {
+      title
+      description
+      keywords
+    }
+  }
+}
+```
+
+```bash cURL Request
+curl -X POST https://api.example.com/api/v2/cms/graphql \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "query { productdetail(sale_url: \"product-name-12345\") { id name description } }"
+  }'
+```
+
+</CodeGroup>
+
+## Filter Options
+
+The `listing` query supports comprehensive filtering:
+
+<ResponseField name="filters" type="FilterInput">
+  <Expandable title="Filter fields">
+    <ResponseField name="artist" type="[String]">
+      Filter by artist names
+    </ResponseField>
+    <ResponseField name="category" type="[Int]">
+      Filter by category IDs
+    </ResponseField>
+    <ResponseField name="tags" type="[String]">
+      Filter by product tags
+    </ResponseField>
+    <ResponseField name="size" type="Int">
+      Filter by size
+    </ResponseField>
+    <ResponseField name="price" type="PriceRange">
+      Price range filter with min/max
+    </ResponseField>
+    <ResponseField name="color" type="[String]">
+      Filter by color options
+    </ResponseField>
+    <ResponseField name="fabric" type="[String]">
+      Filter by fabric types
+    </ResponseField>
+    <ResponseField name="discount" type="[String]">
+      Filter by discount ranges
+    </ResponseField>
+    <ResponseField name="gender" type="[String]">
+      Filter by gender categories
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Sort Options
+
+Available sort values:
+
+- `DEFAULT` - Default sorting
+- `PRICE_LOW_TO_HIGH` - Price ascending
+- `PRICE_HIGH_TO_LOW` - Price descending
+- `DISCOUNT_HIGH_TO_LOW` - Discount descending
+- `NEWEST_FIRST` - Recently added products
+
+## Pagination
+
+<ParamField path="page" type="integer" default="1">
+  Page number for pagination
+</ParamField>
+
+<ParamField path="size" type="integer" default="10">
+  Number of products per page
+</ParamField>
+
+## Exclusive Pricing
+
+The GraphQL resolver automatically detects exclusive users and applies exclusive pricing:
+
+```python
+# Exclusive user detection
+is_exclusive_user = info.context['post_data'].get('is_exclusive_user', None)
+if is_exclusive_user:
+    price_list_ids = settings.EXCLUSIVE_PRICELISTS
+```
+
+Pass `is_exclusive_user: true` in your request body to enable exclusive pricing.
+
+## Caching
+
+By default, GraphQL queries use cached results for improved performance. To bypass cache:
+
+```json
+{
+  "query": "...",
+  "use_cached_results": false
+}
+```
+
+## Error Handling
+
+The GraphQL endpoint returns errors in the standard GraphQL format:
+
+```json
+{
+  "errors": [
+    {
+      "message": "Must provide query string."
+    }
+  ]
+}
+```
+
+Common errors:
+
+- `Must provide query string` - No query provided in request
+- `Variables are invalid JSON` - Malformed variables parameter
+- `POST body sent invalid JSON` - Invalid request body
+
+## Implementation Details
+
+The GraphQL implementation uses:
+
+- **Graphene** - Python GraphQL library
+- **MongoDB** - Product data storage (see models/gql/schema.py:26)
+- **Redis** - Query result caching
+- **Beaker** - Cache region management
+
+<Info>
+The GraphQL endpoint integrates with the cart middleware to apply exclusive pricing wrappers automatically.
+</Info>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Search API" icon="magnifying-glass" href="/integrations/search">
+    Learn about the Dgraph-based search functionality
+  </Card>
+  <Card title="Product Catalog" icon="box" href="/api/catalog">
+    REST API endpoints for products and categories
+  </Card>
+</CardGroup>

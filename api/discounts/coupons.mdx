@@ -1,0 +1,227 @@
+---
+title: 'Coupons'
+description: 'Apply and validate discount coupons'
+---
+
+## Apply Coupon
+
+<api method="POST" url="/api/discount/coupon" />
+
+Apply a discount coupon to the shopping cart.
+
+### Authentication
+
+Requires user authentication (optional for guest users).
+
+### Request Body
+
+<ParamField body="coupon" type="string" required>
+  Coupon code to apply (case-insensitive, will be converted to uppercase)
+</ParamField>
+
+<ParamField body="platform" type="string" default="app">
+  Platform identifier (app/web/offline)
+</ParamField>
+
+### Response
+
+Returns the updated cart with coupon discount applied.
+
+<ResponseField name="products" type="object">
+  Products in cart with updated pricing
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  Cart metadata including coupon details and calculations
+</ResponseField>
+
+<ResponseField name="meta.items" type="array">
+  Array of metadata items including coupon information
+</ResponseField>
+
+<ResponseField name="calculations" type="object">
+  Updated cart totals with coupon discount
+  <Expandable title="properties">
+    <ResponseField name="sub_total" type="number">
+      Subtotal before discounts
+    </ResponseField>
+    <ResponseField name="coupon_discount" type="number">
+      Discount amount from coupon
+    </ResponseField>
+    <ResponseField name="total" type="number">
+      Final cart total
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Coupon Validation Flow
+
+1. **Code Sanitization** - Coupon code is sanitized and converted to uppercase
+2. **TSS Points Check** - Coupons cannot be used with TSS points
+3. **Coupon Validation** - Checks validity against:
+   - Date range (start_date to end_date)
+   - Platform eligibility (app/web/both/all)
+   - User eligibility (new users, specific users)
+   - Product categories
+   - Minimum order amount
+   - Usage limits
+4. **Cart Update** - Applies discount to eligible products
+
+<ResponseExample>
+```json
+{
+  "products": {
+    "items": [
+      {
+        "prod_id": 12345,
+        "product": "Classic T-Shirt",
+        "price": 799,
+        "quantity": 2,
+        "sub_total": 1598,
+        "coupon_discount": 200
+      }
+    ]
+  },
+  "meta": {
+    "items": [
+      {
+        "name": "coupon",
+        "coupon": "SAVE200",
+        "message": "Coupon applied successfully"
+      },
+      {
+        "name": "calculations",
+        "sub_total": 1598,
+        "coupon_discount": 200,
+        "total": 1398
+      }
+    ]
+  }
+}
+```
+</ResponseExample>
+
+### Error Responses
+
+<ResponseField name="title" type="string">
+  Error title
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Detailed error message
+</ResponseField>
+
+<ResponseExample>
+```json
+{
+  "title": "Invalid Coupon",
+  "description": "This coupon is not valid for your cart"
+}
+```
+</ResponseExample>
+
+## Get Valid Coupons
+
+<api method="POST" url="/api/discount/valid-coupons" />
+
+Retrieve all valid coupons applicable to the current cart.
+
+### Request Body
+
+<ParamField body="platform" type="string" default="app">
+  Platform identifier (app/web/offline)
+</ParamField>
+
+### Response
+
+Returns an array of valid coupons for the current cart.
+
+<ResponseField name="id" type="integer">
+  Coupon ID
+</ResponseField>
+
+<ResponseField name="coupon_id" type="integer">
+  Coupon identifier
+</ResponseField>
+
+<ResponseField name="voucher_code" type="string">
+  Coupon code
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Coupon description/message
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  Voucher type (percentage/fixed)
+</ResponseField>
+
+<ResponseField name="discount" type="number">
+  Discount value (percentage or fixed amount)
+</ResponseField>
+
+<ResponseField name="min_amount" type="number">
+  Minimum order amount required
+</ResponseField>
+
+<ResponseField name="min_quantity" type="integer">
+  Minimum quantity of items required
+</ResponseField>
+
+<ResponseField name="voucher_percentage_max_val" type="number">
+  Maximum discount cap for percentage coupons
+</ResponseField>
+
+<ResponseField name="categories" type="array">
+  Array of category IDs this coupon applies to
+</ResponseField>
+
+<ResponseExample>
+```json
+[
+  {
+    "id": 101,
+    "coupon_id": 101,
+    "voucher_code": "SAVE200",
+    "message": "Get ₹200 off on orders above ₹1499",
+    "type": "fixed",
+    "discount": 200,
+    "min_amount": 1499,
+    "min_quantity": 1,
+    "voucher_percentage_max_val": null,
+    "categories": [12, 45, 67]
+  },
+  {
+    "id": 102,
+    "coupon_id": 102,
+    "voucher_code": "FIRST20",
+    "message": "Get 20% off on your first order",
+    "type": "percentage",
+    "discount": 20,
+    "min_amount": 999,
+    "min_quantity": 1,
+    "voucher_percentage_max_val": 500,
+    "categories": [12, 34, 45, 67]
+  }
+]
+```
+</ResponseExample>
+
+## Coupon Restrictions
+
+- Cannot be combined with TSS points
+- Cannot be combined with app discount (if enabled)
+- Some products may be excluded from coupon discounts
+- User-specific coupons require authentication
+- Platform-specific coupons (app-only or web-only)
+- Time-based restrictions (date range validity)
+- Usage limit per user
+
+## Coupon Types
+
+- **Fixed Amount** - Flat discount (e.g., ₹200 off)
+- **Percentage** - Percentage discount with optional maximum cap
+- **MxN Offers** - Buy M, get N free
+- **Category-Specific** - Applies only to certain product categories
+- **New User** - Valid only for first-time customers
+- **User-Specific** - Targeted coupons for specific users

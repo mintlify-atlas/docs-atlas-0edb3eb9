@@ -1,0 +1,396 @@
+---
+title: "Authentication"
+description: "Learn how to authenticate with the API using JWT tokens"
+---
+
+## Overview
+
+The API uses JSON Web Tokens (JWT) for authentication. After successful login or registration, you'll receive a token that must be included in subsequent requests to access protected endpoints.
+
+<Note>
+  Tokens expire after 30 days by default (configurable via `JWT_EXPIRY_DAY`).
+</Note>
+
+## Authentication Flow
+
+<Steps>
+  <Step title="Register or Login">
+    Obtain a JWT token by registering a new account or logging in with existing credentials
+  </Step>
+  <Step title="Include Token in Requests">
+    Add the token to the `Authorization` header of your requests
+  </Step>
+  <Step title="Refresh When Needed">
+    Login again when your token expires to get a new one
+  </Step>
+</Steps>
+
+## Token-Based Authentication
+
+### JWT Token Structure
+
+Tokens are issued in two formats:
+
+<CodeGroup>
+```text Standard JWT
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NSIsImlhdCI6MTYxNjIzOTAyMiwiZXhwIjoxNjE4ODMxMDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+```
+
+```text JWT with Prefix (SHA-512)
+2f.eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NSIsImlhdCI6MTYxNjIzOTAyMiwiZXhwIjoxNjE4ODMxMDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+```
+</CodeGroup>
+
+The token payload contains:
+- `sub`: User ID
+- `iat`: Issued at timestamp
+- `exp`: Expiration timestamp
+- `iev` (optional): Exclusive membership flag
+
+### Using Your Token
+
+Include the JWT token in the `Authorization` header:
+
+```bash
+Authorization: Bearer YOUR_JWT_TOKEN
+```
+
+Example authenticated request:
+
+```bash curl
+curl http://localhost:8001/api/v2/profile \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+## Authentication Methods
+
+The API supports multiple authentication methods:
+
+<CardGroup cols={2}>
+  <Card title="Email & Password" icon="envelope">
+    Traditional login with email and password
+  </Card>
+  <Card title="Mobile OTP" icon="mobile">
+    SMS-based one-time password authentication
+  </Card>
+  <Card title="Google OAuth" icon="google">
+    Sign in with Google account
+  </Card>
+  <Card title="Facebook OAuth" icon="facebook">
+    Sign in with Facebook account
+  </Card>
+  <Card title="Apple OAuth" icon="apple">
+    Sign in with Apple account
+  </Card>
+  <Card title="Two-Factor Auth" icon="shield-check">
+    Enhanced security with OTP verification
+  </Card>
+</CardGroup>
+
+## Email & Password Login
+
+Standard authentication using email and password credentials.
+
+### Request
+
+```bash
+POST /api/v2/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "SecurePassword123"
+}
+```
+
+### Response
+
+```json
+{
+  "code": 200,
+  "message": "Login successful",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "user_id": 12345,
+    "email": "user@example.com",
+    "first_name": "John",
+    "last_name": "Doe",
+    "is_exclusive": false
+  }
+}
+```
+
+<Info>
+  The `/api/v2/login` endpoint includes reCAPTCHA validation for enhanced security.
+</Info>
+
+## Mobile OTP Authentication
+
+Login using mobile number with OTP verification.
+
+<Steps>
+  <Step title="Request OTP">
+    ```bash
+    POST /api/v2/sendotp
+    Content-Type: application/json
+
+    {
+      "phone_no": "+1234567890",
+      "event": "login"
+    }
+    ```
+
+    Response:
+    ```json
+    {
+      "code": 200,
+      "message": "OTP sent successfully",
+      "event_id": "evt_abc123"
+    }
+    ```
+  </Step>
+
+  <Step title="Verify OTP">
+    ```bash
+    POST /api/v2/verifyotp
+    Content-Type: application/json
+
+    {
+      "phone_no": "+1234567890",
+      "otp": "123456",
+      "event_id": "evt_abc123"
+    }
+    ```
+  </Step>
+
+  <Step title="Complete Login">
+    ```bash
+    POST /api/v2/login-mobile
+    Content-Type: application/json
+
+    {
+      "phone_no": "+1234567890",
+      "event_id": "evt_abc123"
+    }
+    ```
+
+    Response includes JWT token:
+    ```json
+    {
+      "code": 200,
+      "message": "Login successful",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  **Rate Limiting**: OTP verification is limited to 3 attempts. After exceeding the limit, the user account is blocked for 24 hours.
+</Warning>
+
+## Social Authentication
+
+Login using social media accounts (Google, Facebook, Apple).
+
+### Google Login
+
+```bash
+POST /api/v2/googlelogin
+Content-Type: application/json
+
+{
+  "access_token": "GOOGLE_ACCESS_TOKEN"
+}
+```
+
+### Facebook Login
+
+```bash
+POST /api/v2/facebooklogin
+Content-Type: application/json
+
+{
+  "access_token": "FACEBOOK_ACCESS_TOKEN"
+}
+```
+
+### Apple Login
+
+```bash
+POST /api/v2/applelogin
+Content-Type: application/json
+
+{
+  "id_token": "APPLE_ID_TOKEN",
+  "authorization_code": "APPLE_AUTH_CODE"
+}
+```
+
+All social login endpoints return a JWT token in the same format as email/password login.
+
+## Two-Factor Authentication
+
+Enhanced security with OTP verification for sensitive operations.
+
+### Login with 2FA
+
+<Steps>
+  <Step title="Initial Login">
+    ```bash
+    POST /api/v2/login
+    Content-Type: application/json
+
+    {
+      "email": "user@example.com",
+      "password": "SecurePassword123"
+    }
+    ```
+
+    If 2FA is enabled, you'll receive:
+    ```json
+    {
+      "code": 200,
+      "message": "OTP sent to registered mobile",
+      "requires_2fa": true,
+      "event_id": "evt_2fa_abc123"
+    }
+    ```
+  </Step>
+
+  <Step title="Verify 2FA OTP">
+    ```bash
+    POST /api/v2/login-tfa
+    Content-Type: application/json
+
+    {
+      "email": "user@example.com",
+      "otp": "123456",
+      "event_id": "evt_2fa_abc123"
+    }
+    ```
+
+    Success response:
+    ```json
+    {
+      "code": 200,
+      "message": "Login successful",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+    ```
+  </Step>
+</Steps>
+
+## Logout
+
+Invalidate your token by logging out.
+
+### Single Device Logout
+
+```bash
+POST /api/v2/logout
+Authorization: Bearer YOUR_TOKEN
+```
+
+### All Devices Logout
+
+Logout from all devices and invalidate all active tokens:
+
+```bash
+POST /api/v2/logout-all-device
+Authorization: Bearer YOUR_TOKEN
+```
+
+<Info>
+  Logout adds your token to a blacklist stored in Redis with TTL matching the token expiration.
+</Info>
+
+## Error Responses
+
+Common authentication errors:
+
+<AccordionGroup>
+  <Accordion title="Invalid Credentials (401)">
+    ```json
+    {
+      "code": 10,
+      "message": "Invalid credentials",
+      "description": "Email or password is incorrect"
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="User Not Found (404)">
+    ```json
+    {
+      "code": 21,
+      "message": "User does not exist",
+      "description": "No account found with this email"
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Invalid Token (401)">
+    ```json
+    {
+      "code": 10,
+      "message": "Unauthorized",
+      "description": "Invalid or expired token"
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Account Blocked (403)">
+    ```json
+    {
+      "code": 77,
+      "message": "Account blocked",
+      "description": "Your account has been blocked for 24 hours due to multiple failed OTP attempts"
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Rate Limit Exceeded (429)">
+    ```json
+    {
+      "code": 88,
+      "message": "Too many requests",
+      "description": "OTP verification limit exceeded"
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Security Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Store Tokens Securely" icon="lock">
+    Never store tokens in localStorage. Use httpOnly cookies or secure storage mechanisms.
+  </Card>
+  <Card title="Use HTTPS" icon="shield">
+    Always transmit tokens over HTTPS to prevent interception.
+  </Card>
+  <Card title="Handle Expiration" icon="clock">
+    Implement automatic token refresh or re-authentication when tokens expire.
+  </Card>
+  <Card title="Logout on Sensitive Actions" icon="right-from-bracket">
+    Implement logout functionality for user-initiated sign out.
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="User Registration" icon="user-plus" href="/api/auth/register">
+    Learn how to register new users
+  </Card>
+  <Card title="Profile Management" icon="user-circle" href="/api/users/profile">
+    Manage user profiles and settings
+  </Card>
+  <Card title="Error Handling" icon="triangle-exclamation" href="/concepts/error-handling">
+    Understand error codes and handling
+  </Card>
+  <Card title="Rate Limits" icon="gauge-high" href="/concepts/rate-limits">
+    Learn about API rate limiting
+  </Card>
+</CardGroup>

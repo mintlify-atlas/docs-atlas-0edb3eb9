@@ -1,0 +1,241 @@
+---
+title: 'Wallet & Points'
+api: 'POST /api/discount/wallet-points'
+description: 'Manage TSS Money and TSS Points for cart discounts'
+---
+
+This endpoint allows users to apply or remove TSS Money (wallet balance) and TSS Points (reward points) to their cart.
+
+## Authentication
+
+Requires user authentication token.
+
+## Request Body
+
+<ParamField body="state" type="boolean">
+  Enable/disable TSS Money usage (true to apply, false to remove)
+</ParamField>
+
+<ParamField body="tss_points_status" type="boolean">
+  Enable/disable TSS Points usage (true to apply, false to remove)
+</ParamField>
+
+## Response
+
+Returns the updated cart with wallet/points applied.
+
+<ResponseField name="products" type="object">
+  Products in cart with updated pricing
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  Cart metadata including wallet and points information
+</ResponseField>
+
+<ResponseField name="meta.items" type="array">
+  Array containing reward_points, tss_money, and tss_points metadata
+  <Expandable title="properties">
+    <ResponseField name="reward_points" type="object">
+      Reward points information
+    </ResponseField>
+    <ResponseField name="tss_money" type="object">
+      TSS Money (wallet) information
+    </ResponseField>
+    <ResponseField name="tss_points" type="object">
+      TSS Points information
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## TSS Money (Wallet Balance)
+
+### How it Works
+
+1. User's available TSS Money balance is fetched from their account
+2. The amount applied is the minimum of:
+   - Cart total
+   - Available TSS Money balance
+3. Applied TSS Money reduces the cart total
+
+### Restrictions
+
+- Cannot be applied to gift vouchers only carts
+- Requires minimum TSS Money balance
+- Applied automatically up to cart total
+
+### Response Fields
+
+<ResponseField name="used_points" type="number">
+  Amount of wallet balance used (for reward_points)
+</ResponseField>
+
+<ResponseField name="total_points" type="number">
+  Total available wallet balance
+</ResponseField>
+
+<ResponseField name="used_tss_money" type="number">
+  Amount of TSS Money applied
+</ResponseField>
+
+<ResponseField name="total_tss_money" type="number">
+  Total TSS Money available in wallet
+</ResponseField>
+
+## TSS Points (Reward Points)
+
+### How it Works
+
+1. User's available TSS Points balance is fetched
+2. Points can cover a percentage of the cart subtotal (configured in settings)
+3. Applied points reduce the cart total
+
+### Restrictions
+
+- Cannot be used with coupons
+- Cannot be used with app discount
+- Cannot be applied to gift vouchers
+- Cannot be used for donation products (SAVE_THE_SOUL_PRODUCT)
+- Limited to a percentage of cart subtotal
+
+### Response Fields
+
+<ResponseField name="used_tss_points" type="number">
+  Amount of TSS Points applied
+</ResponseField>
+
+<ResponseField name="total_tss_points" type="number">
+  Total TSS Points available in account
+</ResponseField>
+
+<ResponseExample>
+```json
+{
+  "products": {
+    "items": [
+      {
+        "prod_id": 12345,
+        "product": "Classic T-Shirt",
+        "price": 799,
+        "quantity": 2,
+        "sub_total": 1598
+      }
+    ]
+  },
+  "meta": {
+    "items": [
+      {
+        "name": "reward_points",
+        "used_points": 500,
+        "total_points": 1250
+      },
+      {
+        "name": "tss_money",
+        "used_tss_money": 500,
+        "total_tss_money": 1250
+      },
+      {
+        "name": "tss_points",
+        "used_tss_points": 200,
+        "total_tss_points": 850
+      },
+      {
+        "name": "calculations",
+        "sub_total": 1598,
+        "used_tss_money": 500,
+        "used_tss_points": 200,
+        "total": 898
+      }
+    ]
+  }
+}
+```
+</ResponseExample>
+
+## Error Responses
+
+<ResponseField name="title" type="string">
+  Error title
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Detailed error message
+</ResponseField>
+
+### Common Errors
+
+<ResponseExample>
+```json
+{
+  "title": "Bad Request",
+  "description": "Insufficient TSS Money"
+}
+```
+</ResponseExample>
+
+<ResponseExample>
+```json
+{
+  "title": "Bad Request",
+  "description": "TSS Money can't be applied on Gift Vouchers"
+}
+```
+</ResponseExample>
+
+<ResponseExample>
+```json
+{
+  "title": "Bad Request",
+  "description": "Sorry! TSS points and coupons can not be used together"
+}
+```
+</ResponseExample>
+
+<ResponseExample>
+```json
+{
+  "title": "Bad Request",
+  "description": "TSS Points can't be used for donation"
+}
+```
+</ResponseExample>
+
+## Usage Example
+
+### Apply TSS Money
+
+```javascript
+POST /api/discount/wallet-points
+
+{
+  "state": true
+}
+```
+
+### Apply TSS Points
+
+```javascript
+POST /api/discount/wallet-points
+
+{
+  "tss_points_status": true
+}
+```
+
+### Remove TSS Money and Points
+
+```javascript
+POST /api/discount/wallet-points
+
+{
+  "state": false,
+  "tss_points_status": false
+}
+```
+
+## Calculation Priority
+
+1. Product prices and quantities
+2. Coupon discounts (if no TSS Points)
+3. TSS Points (if no coupons)
+4. TSS Money (wallet balance)
+5. Final total calculation

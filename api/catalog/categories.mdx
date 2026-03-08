@@ -1,0 +1,261 @@
+---
+title: "Categories"
+description: "Category detail and hierarchy endpoints"
+---
+
+## Get Category Details
+
+<RequestExample>
+```bash GET /api/v2/category/{slug}
+GET /api/v2/category/t-shirts
+```
+</RequestExample>
+
+Retrieve detailed information about a specific category including banners, metadata, and themes.
+
+### Path Parameters
+
+<ParamField path="slug" type="string" required>
+  Category URL key/slug. The slug is URL-decoded and may be aliased to another category based on configuration.
+</ParamField>
+
+### Query Parameters
+
+<ParamField query="platform" type="string">
+  Platform identifier:
+  - `web`: Web platform (action_source = 1)
+  - Other values: Mobile/app (action_source = 2)
+</ParamField>
+
+### Category Aliases
+
+Some categories have predefined aliases that redirect to other categories:
+- Check `settings.CAT_ALIAS` for configured aliases
+- Example: `toys-and-action-figures` → `toys-and-video-games`
+
+### Response
+
+<ResponseField name="id" type="integer">
+  Category ID
+</ResponseField>
+
+<ResponseField name="category" type="string">
+  Category name
+</ResponseField>
+
+<ResponseField name="url_key" type="string">
+  Category URL slug
+</ResponseField>
+
+<ResponseField name="parent_id" type="integer">
+  Parent category ID (0 if root category)
+</ResponseField>
+
+<ResponseField name="parent_cat" type="string">
+  Parent category name
+</ResponseField>
+
+<ResponseField name="is_active" type="integer">
+  Category active status (1 = active, 0 = inactive)
+</ResponseField>
+
+<ResponseField name="catBanner" type="array">
+  Array of category banner objects filtered by country
+  
+  <Expandable title="Banner Object">
+    <ResponseField name="cat_id" type="integer">
+      Category ID associated with banner
+    </ResponseField>
+    
+    <ResponseField name="filename" type="string">
+      Desktop banner image filename/URL
+    </ResponseField>
+    
+    <ResponseField name="mobile_image" type="string">
+      Mobile banner image filename/URL
+    </ResponseField>
+    
+    <ResponseField name="country_id" type="string">
+      Country ID ("99" for India by default)
+    </ResponseField>
+    
+    <ResponseField name="sale_start_date" type="string">
+      Sale start date (format: YYYY-MM-DD HH:MM:SS)
+    </ResponseField>
+    
+    <ResponseField name="sale_end_date" type="string">
+      Sale end date (format: YYYY-MM-DD HH:MM:SS)
+    </ResponseField>
+    
+    <ResponseField name="sale_image" type="string">
+      Desktop sale banner image (used during sale period)
+    </ResponseField>
+    
+    <ResponseField name="sale_mob_image" type="string">
+      Mobile sale banner image (used during sale period)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="themes" type="array">
+  Array of theme objects associated with this category
+  
+  <Expandable title="Theme Object">
+    <ResponseField name="id" type="integer">
+      Theme ID
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Theme name
+    </ResponseField>
+    
+    <ResponseField name="slug" type="string">
+      Theme slug
+    </ResponseField>
+    
+    <ResponseField name="parent_id" type="integer">
+      Parent theme ID (0 for root themes)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="meta_title" type="string">
+  SEO meta title
+</ResponseField>
+
+<ResponseField name="meta_keys" type="string">
+  SEO meta keywords
+</ResponseField>
+
+<ResponseField name="meta_desc" type="string">
+  SEO meta description
+</ResponseField>
+
+<ResponseField name="footer_text" type="string">
+  Category footer text/description
+</ResponseField>
+
+<ResponseField name="event_id" type="string">
+  Facebook pageview event ID (web platform only)
+</ResponseField>
+
+### Banner Logic
+
+1. **Country Filtering**: Banners are filtered by country_id (default: "99" for India)
+2. **Sale Period Handling**: If current time is within sale_start_date and sale_end_date:
+   - `filename` is replaced with `sale_image`
+   - `mobile_image` is replaced with `sale_mob_image`
+3. **Timezone**: All date comparisons use Asia/Kolkata timezone
+
+### Category Hierarchy
+
+Categories support parent-child relationships:
+- `parent_id = 0`: Root category
+- `parent_id > 0`: Child category (subcategory)
+- `parent_cat`: Name of the parent category
+
+### Themes
+
+Themes (tags/collections) associated with the category are included:
+- Only root themes (`parent_id = 0`) are returned
+- Themes can be used to filter products within the category
+
+### Error Responses
+
+- **404 Not Found**: Category slug doesn't exist or category is inactive
+
+---
+
+## Get Categories Information
+
+<RequestExample>
+```bash GET /api/v2/categories-info
+GET /api/v2/categories-info
+```
+</RequestExample>
+
+Retrieve information about all active categories, including hierarchy and metadata.
+
+### Response
+
+Returns a structured object containing all active categories with their relationships and metadata.
+
+<ResponseField name="categories" type="array">
+  Array of category objects with full details
+</ResponseField>
+
+---
+
+## Get Mobile Cover Listing
+
+<RequestExample>
+```bash GET /api/v2/mobile-covers
+GET /api/v2/mobile-covers
+```
+</RequestExample>
+
+Retrieve a structured listing of mobile cover categories with subcategories.
+
+### Response
+
+<ResponseField name="meta_data" type="object">
+  SEO metadata for mobile covers category
+  
+  <Expandable title="Meta Data">
+    <ResponseField name="meta_title" type="string">
+      SEO meta title
+    </ResponseField>
+    
+    <ResponseField name="meta_keys" type="string">
+      SEO meta keywords
+    </ResponseField>
+    
+    <ResponseField name="meta_desc" type="string">
+      SEO meta description
+    </ResponseField>
+    
+    <ResponseField name="footer_text" type="string">
+      Footer text for the mobile covers page
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Object keyed by parent category ID, each containing subcategories
+  
+  <Expandable title="Category Group">
+    <ResponseField name="parent_id" type="integer">
+      Parent category ID
+    </ResponseField>
+    
+    <ResponseField name="parent_category" type="string">
+      Parent category name
+    </ResponseField>
+    
+    <ResponseField name="subcategories" type="array">
+      Array of subcategory objects
+      
+      <Expandable title="Subcategory">
+        <ResponseField name="category_id" type="integer">
+          Subcategory ID
+        </ResponseField>
+        
+        <ResponseField name="category" type="string">
+          Subcategory name
+        </ResponseField>
+        
+        <ResponseField name="url_key" type="string">
+          Subcategory URL slug
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Implementation Details
+
+- Queries categories where parent is "mobile-covers"
+- Groups subcategories by parent category
+- Limited to 500 results
+- Sorted by parent and subcategory sort order
+- Results are cached in long-term cache
