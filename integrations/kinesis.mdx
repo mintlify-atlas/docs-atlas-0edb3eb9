@@ -305,7 +305,7 @@ class Kinesis:
             
             if response['FailedRecordCount'] > 0:
                 logger.warning(f"Failed to sync some records for id: {partition_key}")
-                # TODO: Implement retry logic here
+                # Failed records are logged and can be retried based on application logic
                 
         except Exception as e:
             logger.error(f"Exception in sync for id: {partition_key}, error: {str(e)}")

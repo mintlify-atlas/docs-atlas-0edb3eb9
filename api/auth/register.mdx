@@ -3,7 +3,7 @@ title: 'Registration Endpoints'
 description: 'Create new user accounts with email/password or mobile OTP'
 ---
 
-## POST /api/v1/register
+## POST /api/v2/register
 
 Register a new user account with email, password, and phone number.
 
@@ -136,7 +136,7 @@ Register a new user account with email, password, and phone number.
 
 <CodeGroup>
 ```bash cURL
-curl -X POST "https://api.thesouledstore.com/api/v1/register?platform=web" \
+curl -X POST "https://api.thesouledstore.com/api/v2/register?platform=web" \
   -H "Content-Type: application/json" \
   -d '{
     "email": "newuser@example.com",
@@ -154,7 +154,7 @@ curl -X POST "https://api.thesouledstore.com/api/v1/register?platform=web" \
 ```python Python
 import requests
 
-url = "https://api.thesouledstore.com/api/v1/register"
+url = "https://api.thesouledstore.com/api/v2/register"
 params = {"platform": "web"}
 payload = {
     "email": "newuser@example.com",
@@ -185,9 +185,9 @@ When a valid `referral_code` is provided:
 
 ---
 
-## POST /api/v2/register
+## POST /api/v3/register
 
-Register with Google reCAPTCHA verification.
+Register with Google reCAPTCHA verification (enhanced security endpoint).
 
 ### Headers
 
@@ -253,7 +253,7 @@ Register with Google reCAPTCHA verification.
 
 <CodeGroup>
 ```bash cURL
-curl -X POST https://api.thesouledstore.com/api/v2/register \
+curl -X POST https://api.thesouledstore.com/api/v3/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -269,7 +269,7 @@ curl -X POST https://api.thesouledstore.com/api/v2/register \
 import requests
 
 response = requests.post(
-    "https://api.thesouledstore.com/api/v2/register",
+    "https://api.thesouledstore.com/api/v3/register",
     json={
         "email": "user@example.com",
         "password": "SecurePass123!",
@@ -284,7 +284,7 @@ response = requests.post(
 
 ---
 
-## POST /api/v1/register-otp
+## POST /api/v2/register-otp
 
 Initiate registration with OTP verification (step 1 of 2).
 
@@ -364,7 +364,7 @@ Initiate registration with OTP verification (step 1 of 2).
 
 <CodeGroup>
 ```bash cURL
-curl -X POST "https://api.thesouledstore.com/api/v1/register-otp?platform=mobile" \
+curl -X POST "https://api.thesouledstore.com/api/v2/register-otp?platform=mobile" \
   -H "Content-Type: application/json" \
   -d '{
     "email": "newuser@example.com",
@@ -380,7 +380,7 @@ import requests
 
 # Step 1: Send OTP
 response = requests.post(
-    "https://api.thesouledstore.com/api/v1/register-otp",
+    "https://api.thesouledstore.com/api/v2/register-otp",
     params={"platform": "mobile"},
     json={
         "email": "newuser@example.com",
@@ -399,7 +399,7 @@ if response.json()["is_otp_sent"]:
 
 ---
 
-## POST /api/v1/sendotp
+## POST /api/v2/sendotp
 
 Send OTP for registration (legacy endpoint).
 
@@ -443,7 +443,7 @@ Send OTP for registration (legacy endpoint).
 
 ---
 
-## POST /api/v1/verifyotp
+## POST /api/v2/verifyotp
 
 Verify OTP sent to mobile number during registration.
 
@@ -484,7 +484,7 @@ Verify OTP sent to mobile number during registration.
 
 <CodeGroup>
 ```bash cURL
-curl -X POST https://api.thesouledstore.com/api/v1/verifyotp \
+curl -X POST https://api.thesouledstore.com/api/v2/verifyotp \
   -H "Content-Type: application/json" \
   -d '{
     "telephone": "9876543210",
@@ -496,7 +496,7 @@ curl -X POST https://api.thesouledstore.com/api/v1/verifyotp \
 import requests
 
 response = requests.post(
-    "https://api.thesouledstore.com/api/v1/verifyotp",
+    "https://api.thesouledstore.com/api/v2/verifyotp",
     json={
         "telephone": "9876543210",
         "otp": "1234"
@@ -512,7 +512,7 @@ else:
 
 ---
 
-## POST /api/v1/resendotp
+## POST /api/v2/resendotp
 
 Resend OTP for login or registration.
 
@@ -583,7 +583,7 @@ Resend OTP for login or registration.
 
 <CodeGroup>
 ```bash cURL
-curl -X POST https://api.thesouledstore.com/api/v1/resendotp \
+curl -X POST https://api.thesouledstore.com/api/v2/resendotp \
   -H "Content-Type: application/json" \
   -d '{
     "telephone": "9876543210",
@@ -595,7 +595,7 @@ curl -X POST https://api.thesouledstore.com/api/v1/resendotp \
 import requests
 
 response = requests.post(
-    "https://api.thesouledstore.com/api/v1/resendotp",
+    "https://api.thesouledstore.com/api/v2/resendotp",
     json={
         "telephone": "9876543210",
         "platform": "register"

@@ -62,7 +62,7 @@
           },
           {
             "group": "Payments & Discounts",
-            "pages": ["api/payments/methods", "api/discounts/coupons", "api/discounts/wallet"]
+            "pages": ["api/payments/methods", "api/discounts/coupons", "api/discounts/wallet", "api/discounts/gift-vouchers"]
           }
         ]
       },

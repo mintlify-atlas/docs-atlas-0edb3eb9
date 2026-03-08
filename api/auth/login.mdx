@@ -3,11 +3,9 @@ title: 'Login Endpoints'
 description: 'Authenticate users with email/password or mobile number'
 ---
 
-## POST /api/v1/login
+## POST /api/v2/login
 
-Authenticate users using email and password (legacy endpoint).
-
-**Deprecation Notice**: This endpoint is deprecated. Use `/api/v2/login` instead.
+Authenticate users using email and password.
 
 ### Headers
 
@@ -97,7 +95,7 @@ Authenticate users using email and password (legacy endpoint).
 
 <CodeGroup>
 ```bash cURL
-curl -X POST https://api.thesouledstore.com/api/v1/login \
+curl -X POST https://api.thesouledstore.com/api/v2/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -110,7 +108,7 @@ curl -X POST https://api.thesouledstore.com/api/v1/login \
 ```python Python
 import requests
 
-url = "https://api.thesouledstore.com/api/v1/login"
+url = "https://api.thesouledstore.com/api/v2/login"
 headers = {"Content-Type": "application/json"}
 payload = {
     "email": "user@example.com",
@@ -127,9 +125,9 @@ print(f"Access Token: {data['access_token']}")
 
 ---
 
-## POST /api/v2/login
+## POST /api/v3/login
 
-Authenticate users using email and password with Google reCAPTCHA verification.
+Authenticate users using email and password with Google reCAPTCHA verification (enhanced security).
 
 ### Headers
 
@@ -209,7 +207,7 @@ Authenticate users using email and password with Google reCAPTCHA verification.
 
 <CodeGroup>
 ```bash cURL
-curl -X POST https://api.thesouledstore.com/api/v2/login \
+curl -X POST https://api.thesouledstore.com/api/v3/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -223,7 +221,7 @@ curl -X POST https://api.thesouledstore.com/api/v2/login \
 ```python Python
 import requests
 
-url = "https://api.thesouledstore.com/api/v2/login"
+url = "https://api.thesouledstore.com/api/v3/login"
 payload = {
     "email": "user@example.com",
     "password": "mypassword123",
@@ -241,7 +239,7 @@ if response.status_code == 200:
 
 ---
 
-## POST /api/v1/login-tfa
+## POST /api/v2/login-tfa
 
 Email login with two-factor authentication support.
 
@@ -303,7 +301,7 @@ Email login with two-factor authentication support.
 
 <CodeGroup>
 ```bash cURL
-curl -X POST https://api.thesouledstore.com/api/v1/login-tfa \
+curl -X POST https://api.thesouledstore.com/api/v2/login-tfa \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -316,7 +314,7 @@ curl -X POST https://api.thesouledstore.com/api/v1/login-tfa \
 import requests
 
 response = requests.post(
-    "https://api.thesouledstore.com/api/v1/login-tfa",
+    "https://api.thesouledstore.com/api/v2/login-tfa",
     json={
         "email": "user@example.com",
         "password": "securepass",
@@ -333,7 +331,7 @@ if response.ok:
 
 ---
 
-## POST /api/v1/login-mobile
+## POST /api/v2/login-mobile
 
 Authenticate users via mobile number with OTP verification.
 
@@ -407,7 +405,7 @@ Authenticate users via mobile number with OTP verification.
 
 <CodeGroup>
 ```bash cURL
-curl -X POST "https://api.thesouledstore.com/api/v1/login-mobile?platform=mobile" \
+curl -X POST "https://api.thesouledstore.com/api/v2/login-mobile?platform=mobile" \
   -H "Content-Type: application/json" \
   -d '{
     "telephone": "9876543210"
@@ -417,7 +415,7 @@ curl -X POST "https://api.thesouledstore.com/api/v1/login-mobile?platform=mobile
 ```python Python
 import requests
 
-url = "https://api.thesouledstore.com/api/v1/login-mobile"
+url = "https://api.thesouledstore.com/api/v2/login-mobile"
 params = {"platform": "mobile"}
 payload = {"telephone": "9876543210"}
 
@@ -426,7 +424,7 @@ result = response.json()
 
 if result["is_otp_sent"]:
     print("OTP sent to mobile number")
-    # Next step: verify OTP using /api/v1/verify-otp-login
+    # Next step: verify OTP using /api/v2/verify-otp-login
 ```
 </CodeGroup>
 
